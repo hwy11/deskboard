@@ -3,6 +3,7 @@ use std::{env, fs, path::PathBuf};
 use tauri::{
     menu::{Menu, MenuItem},
     tray::TrayIconBuilder,
+    Emitter,
     Manager,
 };
 
@@ -27,7 +28,13 @@ fn config_dir() -> Result<PathBuf, String> {
 
 #[tauri::command]
 fn read_board_file(name: String) -> Result<FilePayload, String> {
-    let path = config_dir()?.join(name);
+    let path = config_dir()?.join(&name);
+    if !path.exists() && name == "deskboard.yaml" {
+        return Ok(FilePayload {
+            content: include_str!("../../deskboard.example.yaml").to_string(),
+        });
+    }
+
     let content = fs::read_to_string(path).map_err(|error| error.to_string())?;
     Ok(FilePayload { content })
 }
@@ -51,6 +58,18 @@ fn main() {
             TrayIconBuilder::new()
                 .menu(&menu)
                 .show_menu_on_left_click(true)
+                .on_menu_event(|app, event| match event.id.as_ref() {
+                    "toggle_edit" => {
+                        let _ = app.emit("deskboard://toggle-edit", ());
+                    }
+                    "reload" => {
+                        let _ = app.emit("deskboard://reload", ());
+                    }
+                    "quit" => {
+                        app.exit(0);
+                    }
+                    _ => {}
+                })
                 .build(app)?;
 
             if let Some(window) = app.get_webview_window("main") {

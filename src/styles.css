@@ -43,6 +43,13 @@ input {
   color: #2e261d;
 }
 
+.status-panel {
+  display: grid;
+  place-items: center;
+  color: rgba(46, 38, 29, 0.76);
+  font-size: 14px;
+}
+
 .board-title {
   position: absolute;
   left: 48px;

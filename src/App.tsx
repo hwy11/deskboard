@@ -1,42 +1,62 @@
-import { useMemo, useState } from 'react';
+import { listen } from '@tauri-apps/api/event';
+import { useEffect, useMemo, useState } from 'react';
 
 import { Canvas } from './components/Canvas';
-import { emptyLayoutState, mergeBoardState, type LayoutState } from './core/layoutState';
+import { loadBoardConfig, loadLayoutState, saveLayoutState } from './core/fileApi';
+import { mergeBoardState, type LayoutState } from './core/layoutState';
 import type { BoardConfig } from './core/types';
 
-const sampleBoard: BoardConfig = {
-  version: 2,
-  board: { title: '2026 年 6 月', accent: '#9B8B6E', appearance: 'glass-light' },
-  modules: [
-    {
-      id: 'fortune',
-      type: 'text',
-      title: '本月运势',
-      content: '**起势** **启动月**\n\n6 月适合推进重要的事，但要看住睡眠、情绪冲动和训练伤。',
-      layout_hint: { size: 'large', priority: 1 },
-    },
-    {
-      id: 'todos',
-      type: 'todo',
-      title: '本月 TODO',
-      groups: [
-        {
-          id: 'math',
-          name: '数学',
-          items: [
-            { id: 'math-1000', text: '数学 1000 题，高数和线代基础' },
-            { id: 'math-chapters', text: '过完高数武忠祥前六章' },
-          ],
-        },
-      ],
-    },
-  ],
-};
+type LoadState =
+  | { status: 'loading' }
+  | { status: 'ready'; config: BoardConfig; layoutState: LayoutState }
+  | { status: 'error'; message: string };
 
 export function App() {
   const [editMode, setEditMode] = useState(false);
-  const [layoutState, setLayoutState] = useState<LayoutState>(() => emptyLayoutState());
-  const board = useMemo(() => mergeBoardState(sampleBoard, layoutState), [layoutState]);
+  const [loadState, setLoadState] = useState<LoadState>({ status: 'loading' });
+
+  useEffect(() => {
+    Promise.all([loadBoardConfig(), loadLayoutState()])
+      .then(([config, layoutState]) => setLoadState({ status: 'ready', config, layoutState }))
+      .catch((error) => setLoadState({ status: 'error', message: String(error) }));
+  }, []);
+
+  useEffect(() => {
+    const cleanups = [
+      listen('deskboard://toggle-edit', () => setEditMode((value) => !value)),
+      listen('deskboard://reload', () => {
+        Promise.all([loadBoardConfig(), loadLayoutState()])
+          .then(([config, layoutState]) => setLoadState({ status: 'ready', config, layoutState }))
+          .catch((error) => setLoadState({ status: 'error', message: String(error) }));
+      }),
+    ];
+
+    return () => {
+      cleanups.forEach((cleanup) => {
+        void cleanup.then((unlisten) => unlisten());
+      });
+    };
+  }, []);
+
+  const board = useMemo(() => {
+    if (loadState.status !== 'ready') return null;
+    return mergeBoardState(loadState.config, loadState.layoutState);
+  }, [loadState]);
+
+  function updateLayoutState(layoutState: LayoutState) {
+    if (loadState.status !== 'ready') return;
+    setLoadState({ ...loadState, layoutState });
+    void saveLayoutState(layoutState);
+  }
+
+  if (loadState.status === 'loading') {
+    return <main className="app-shell status-panel">Loading Deskboard...</main>;
+  }
+
+  if (loadState.status === 'error' || !board) {
+    const message = loadState.status === 'error' ? loadState.message : 'Board not ready';
+    return <main className="app-shell status-panel">配置读取失败：{message}</main>;
+  }
 
   return (
     <main className="app-shell">
@@ -45,9 +65,9 @@ export function App() {
       </button>
       <Canvas
         board={board}
-        layoutState={layoutState}
+        layoutState={loadState.layoutState}
         editMode={editMode}
-        onLayoutStateChange={setLayoutState}
+        onLayoutStateChange={updateLayoutState}
       />
     </main>
   );
