@@ -1,5 +1,5 @@
 import { listen } from '@tauri-apps/api/event';
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { Canvas } from './components/Canvas';
 import { loadBoardConfig, loadLayoutState, saveLayoutState } from './core/fileApi';
@@ -19,41 +19,40 @@ export function App() {
   const [editMode, setEditMode] = useState(false);
   const [loadState, setLoadState] = useState<LoadState>({ status: 'loading' });
 
-  useEffect(() => {
-    Promise.all([loadBoardConfig(), loadLayoutState()])
+  const reloadBoard = useCallback(() => {
+    return Promise.all([loadBoardConfig(), loadLayoutState()])
       .then(([config, layoutState]) => setLoadState({ status: 'ready', config, layoutState }))
       .catch((error) => setLoadState({ status: 'error', message: String(error) }));
   }, []);
 
   useEffect(() => {
+    void reloadBoard();
+  }, [reloadBoard]);
+
+  useEffect(() => {
     if (!hasTauriRuntime()) return;
 
-    const cleanups = [
-      listen('deskboard://toggle-edit', () => setEditMode((value) => !value)),
-      listen('deskboard://reload', () => {
-        Promise.all([loadBoardConfig(), loadLayoutState()])
-          .then(([config, layoutState]) => setLoadState({ status: 'ready', config, layoutState }))
-          .catch((error) => setLoadState({ status: 'error', message: String(error) }));
-      }),
-    ];
+    const toggleEditListener = listen('deskboard://toggle-edit', () => setEditMode((value) => !value));
+    const reloadListener = listen('deskboard://reload', () => {
+      void reloadBoard();
+    });
 
     return () => {
-      cleanups.forEach((cleanup) => {
-        void cleanup.then((unlisten) => unlisten());
-      });
+      void toggleEditListener.then((unlisten) => unlisten());
+      void reloadListener.then((unlisten) => unlisten());
     };
-  }, []);
+  }, [reloadBoard]);
 
   const board = useMemo(() => {
     if (loadState.status !== 'ready') return null;
     return mergeBoardState(loadState.config, loadState.layoutState);
   }, [loadState]);
 
-  function updateLayoutState(layoutState: LayoutState) {
+  const updateLayoutState = useCallback((layoutState: LayoutState) => {
     if (loadState.status !== 'ready') return;
     setLoadState({ ...loadState, layoutState });
     void saveLayoutState(layoutState);
-  }
+  }, [loadState]);
 
   if (loadState.status === 'loading') {
     return <main className="app-shell status-panel">Loading Deskboard...</main>;
