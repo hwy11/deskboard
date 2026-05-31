@@ -1,0 +1,131 @@
+meta:
+  template: elegant
+  theme: light
+  font: "SF Pro Text"
+  accent_color: "#9B8B6E"
+
+banner:
+  enabled: true
+  title: "2026 年 6 月"
+  subtitle: "起势 · 启动月"
+  motto: "适合冲，但别急躁"
+
+layout:
+  desktop:
+    columns: 4
+    gap: 16
+    cells:
+      - module: fortune
+        col: 1
+      - module: cautions
+        col: 2
+      - module: quotes
+        col: 3
+      - module: principles
+        col: 4
+  overlay:
+    columns: 2
+    gap: 24
+    cells:
+      - module: fortune
+        col: 1
+        row: "1 / 4"
+      - module: todos
+        col: 2
+        row: 1
+      - module: daily
+        col: 2
+        row: 2
+      - module: principles
+        col: 2
+        row: 3
+
+modules:
+  fortune:
+    type: text
+    title: "本月运势"
+    icon: "✦"
+    show_in: [desktop, overlay]
+    short: "起势 · 启动月 · 适合冲"
+    full: |
+      **起势** **启动月** **适合冲**
+
+      6月是今年第一个明显起势的月，也可以说是对你最友好的月份之一。甲木偏印透出，午火又旺，木生火，火助身。你的学习状态、思考深度、行动力、自信心都会比5月更强。
+
+      这个月适合推进重要的事：考研复习的关键章节、数学刷题、计组收尾、工作里争取核心模块、健身加重量、技术上的系统复盘，都可以放在这个月做。
+
+      但午火太旺，而且2026流年也是午，你原局也有午，火气叠加后会有一种**"我想马上变强，我想立刻证明自己"**的冲动。好处是你会动起来，坏处是容易急躁。
+
+      6月重点看住三件事：睡眠、情绪冲动、训练伤。尤其别在晚上刷旧账号、刷刺激内容、想关系八卦。这个月一点火星就能烧很久。
+
+  cautions:
+    type: text
+    title: "注意事项"
+    icon: "⚠"
+    show_in: [desktop, overlay]
+    content: |
+      6月重点看住三件事：睡眠、情绪冲动、训练伤。尤其别在晚上刷旧账号、刷刺激内容、想关系八卦。这个月一点火星就能烧很久。
+
+  quotes:
+    type: quote
+    title: "本月语录"
+    icon: "❝"
+    show_in: [desktop, overlay]
+    random: true
+    items:
+      - text: "这件事是在增加我的长期定价权，还是只是在安慰我今天没白过？"
+        author: ""
+
+  principles:
+    type: quote
+    title: "指导思想"
+    show_in: [desktop, overlay]
+    random: false
+    items:
+      - text: "这件事是在增加我的长期定价权，还是只是在安慰我今天没白过？"
+        author: ""
+
+  todos:
+    type: todo
+    title: "本月 TODO"
+    show_in: [overlay]
+    groups:
+      - name: "数学"
+        items:
+          - text: "数学 1000 题，高数和线代基础"
+            done: false
+          - text: "过完高数武忠祥的前六章"
+            done: false
+      - name: "计组"
+        items:
+          - text: "计组、操作系统、数据结构（除红黑树外）"
+            done: false
+          - text: "操作系统剩下两章学完"
+            done: false
+          - text: "每日 AI 复习计组"
+            done: false
+      - name: "英语"
+        items:
+          - text: "每天一篇阅读，尝试做完形和七选五，接触翻译"
+            done: false
+
+  daily:
+    type: text
+    title: "每日任务"
+    icon: "◈"
+    show_in: [overlay]
+    content:
+      - "操作系统一小章加课后习题"
+      - "高数 15 题加总结思考"
+      - "计组一小章复习"
+      - "英语单词×20"
+      - "英语阅读理解"
+
+behavior:
+  hotkey: "Cmd+Shift+D"
+  show_on_desktop: true
+  opacity: 1.0
+  position: center
+  size:
+    width: 1400
+    height: 900

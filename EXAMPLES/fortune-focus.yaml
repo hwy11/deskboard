@@ -1,0 +1,75 @@
+meta:
+  template: grid
+  theme: dark
+  font: "SF Pro Display"
+  accent_color: "#D4A574"
+
+banner:
+  enabled: true
+  title: "六月提醒"
+  subtitle: "稳住节奏"
+  motto: "少扩张，多积累"
+
+layout:
+  columns: 2
+  gap: 20
+  cells:
+    - module: fortune
+      col: 1
+      row: 1
+    - module: cautions
+      col: 1
+      row: 2
+    - module: quotes
+      col: 2
+      row: 1
+    - module: action
+      col: 2
+      row: 2
+
+modules:
+  fortune:
+    type: text
+    title: "本月运势"
+    icon: "✦"
+    content: |
+      整体宜守不宜攻。
+      月中适合推进合作，月底适合复盘和收尾。
+
+  cautions:
+    type: text
+    title: "注意事项"
+    icon: "⚠"
+    content:
+      - 避免情绪化决策
+      - 少承诺，多交付
+      - 注意睡眠
+
+  quotes:
+    type: quote
+    title: "一句话"
+    random: true
+    items:
+      - text: "慢一点，不等于落后。"
+        author: "本月签"
+      - text: "真正的好运，是准备好时刚好遇到机会。"
+        author: "本月签"
+
+  action:
+    type: todo
+    title: "落地动作"
+    groups:
+      - name: "执行"
+        items:
+          - text: "本周只推进一件最重要的事"
+            done: false
+          - text: "每晚关机前写三行复盘"
+            done: false
+
+behavior:
+  show_on_desktop: true
+  opacity: 0.92
+  position: center
+  size:
+    width: 1200
+    height: 760

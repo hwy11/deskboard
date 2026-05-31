@@ -1,0 +1,8 @@
+node_modules
+.DS_Store
+
+# 内部文档与 Agent 工作区，不随 V1 发布
+doc/
+docs/
+.claude/
+CLAUDE.md

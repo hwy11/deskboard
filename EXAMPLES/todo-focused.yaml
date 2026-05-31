@@ -1,0 +1,73 @@
+meta:
+  template: grid
+  theme: light
+  font: "SF Pro Display"
+  accent_color: "#C46A47"
+
+banner:
+  enabled: true
+  title: "2026 年 6 月"
+  subtitle: "推进与交付"
+  motto: "先把关键路径打通"
+
+layout:
+  columns: 2
+  gap: 20
+  cells:
+    - module: must_do
+      col: 1
+      row: 1
+    - module: should_do
+      col: 1
+      row: 2
+    - module: can_do
+      col: 2
+      row: 1
+    - module: notes
+      col: 2
+      row: 2
+
+modules:
+  must_do:
+    type: todo
+    title: "P0 · 必做"
+    groups:
+      - name: "交付"
+        items:
+          - text: "上线 Deskboard 第一版"
+            done: false
+          - text: "完成月度复盘"
+            done: false
+
+  should_do:
+    type: todo
+    title: "P1 · 应做"
+    groups:
+      - name: "优化"
+        items:
+          - text: "整理自动化脚本"
+            done: false
+          - text: "清空收件箱"
+            done: true
+
+  can_do:
+    type: todo
+    title: "P2 · 可做"
+    groups:
+      - name: "生活"
+        items:
+          - text: "整理书架"
+            done: false
+
+  notes:
+    type: text
+    title: "补充说明"
+    content: "本月只有一个目标：把最重要的事情按时做完。"
+
+behavior:
+  show_on_desktop: true
+  opacity: 0.95
+  position: center
+  size:
+    width: 1280
+    height: 820

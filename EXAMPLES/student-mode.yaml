@@ -1,0 +1,89 @@
+meta:
+  template: grid
+  theme: light
+  font: "SF Pro Display"
+  accent_color: "#4C8D7D"
+
+banner:
+  enabled: true
+  title: "考试月"
+  subtitle: "稳住基本盘"
+  motto: "每天解决最难的一科"
+
+layout:
+  columns: 3
+  gap: 18
+  cells:
+    - module: schedule
+      col: 1
+      row: 1
+    - module: subjects
+      col: 2
+      row: "1 / 3"
+    - module: review
+      col: 3
+      row: 1
+    - module: quotes
+      col: 1
+      row: 2
+    - module: notes
+      col: 3
+      row: 2
+
+modules:
+  schedule:
+    type: text
+    title: "时间安排"
+    content:
+      - "早上：英语"
+      - "下午：数学"
+      - "晚上：专业课"
+
+  subjects:
+    type: todo
+    title: "科目推进"
+    groups:
+      - name: "高优先级"
+        items:
+          - text: "数学真题 10 套"
+            done: false
+          - text: "专业课框架背诵"
+            done: false
+      - name: "维持手感"
+        items:
+          - text: "英语阅读每天 2 篇"
+            done: true
+
+  review:
+    type: todo
+    title: "复盘"
+    groups:
+      - name: "每周"
+        items:
+          - text: "错题重做"
+            done: false
+          - text: "整理知识漏洞"
+            done: false
+
+  quotes:
+    type: quote
+    title: "自我提醒"
+    random: true
+    items:
+      - text: "状态不是等来的，是做出来的。"
+        author: "自己"
+      - text: "今天的完成度，比明天的焦虑更重要。"
+        author: "自己"
+
+  notes:
+    type: text
+    title: "临时记录"
+    content: ""
+
+behavior:
+  show_on_desktop: true
+  opacity: 0.96
+  position: center
+  size:
+    width: 1320
+    height: 840

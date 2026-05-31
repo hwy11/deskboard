@@ -1,0 +1,107 @@
+# Deskboard 完整配置示例（Kitchen Sink）
+# 这份文件展示了所有可用字段、模块类型和 Markdown 语法
+# 复制到 config.yaml 即可直接使用
+
+meta:
+  template: elegant      # grid | elegant
+  theme: light           # light | dark | auto
+  font: "SF Pro Text"    # 系统字体名称
+  accent_color: "#9B8B6E" # 莫兰迪赭石
+
+banner:
+  enabled: true
+  title: "2026 年 6 月"      # 留空则自动根据当前日期生成
+  subtitle: "起势 · 启动月"
+  motto: "适合冲，但别急躁"
+
+layout:
+  columns: 2
+  gap: 24
+  cells:
+    - module: fortune
+      col: 1
+      row: "1 / 4"        # 跨 3 行，占满整列
+    - module: todos
+      col: 2
+      row: 1
+    - module: daily
+      col: 2
+      row: 2
+    - module: principle
+      col: 2
+      row: 3
+
+modules:
+  # ── text 模块：支持 Markdown ──
+  fortune:
+    type: text
+    title: "本月运势"
+    icon: "✦"
+    content: |
+      6月是今年第一个明显起势的月，**重点推进**考研复习。
+
+      这个月适合 ==高亮标记== 关键任务，*斜体强调* 注意事项。
+
+      > 引用块：把复杂问题拆成可执行的下一步。
+
+      三件事：睡眠、情绪、训练伤。尤其注意 `代码片段` 的使用。
+
+  # ── todo 模块：分组任务列表 ──
+  todos:
+    type: todo
+    title: "本月 TODO"
+    groups:
+      - name: "数学"
+        items:
+          - text: "数学 1000 题，高数和线代基础"
+            done: false
+          - text: "过完高数武忠祥的前六章"
+            done: false
+      - name: "计组"
+        items:
+          - text: "计组、操作系统、数据结构"
+            done: false
+          - text: "操作系统剩下两章学完"
+            done: false
+          - text: "每日 AI 复习计组"
+            done: false
+      - name: "英语"
+        items:
+          - text: "每天一篇阅读"
+            done: false
+          - text: "尝试做完形和七选五"
+            done: false
+          - text: "接触翻译"
+            done: false
+
+  # ── text 模块（列表模式）──
+  daily:
+    type: text
+    title: "每日任务"
+    icon: "◈"
+    content:
+      - "操作系统一小章加课后习题"
+      - "高数 15 题加总结思考"
+      - "计组一小章复习"
+      - "英语单词×20"
+      - "英语阅读理解"
+
+  # ── quote 模块：随机/固定引用 ──
+  principle:
+    type: quote
+    title: "指导思想"
+    random: false            # true = 随机选一条
+    items:
+      - text: "这件事是在增加我的长期定价权，还是只是在安慰我今天没白过？"
+        author: ""
+      - text: "复杂问题拆成下一步可执行动作"
+        author: ""
+
+behavior:
+  hotkey: "Cmd+Shift+D"
+  show_on_desktop: true
+  opacity: 1.0
+  position: center         # center | left | right | fullscreen
+  size:
+    width: 1400
+    height: 900

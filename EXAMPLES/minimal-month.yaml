@@ -1,0 +1,66 @@
+meta:
+  template: grid
+  theme: light
+  font: "SF Pro Display"
+  accent_color: "#B88B5A"
+
+banner:
+  enabled: true
+  title: "六月"
+  subtitle: "只留重要的"
+  motto: "删掉不必要，剩下的就会变清楚"
+
+layout:
+  columns: 2
+  gap: 24
+  cells:
+    - module: focus
+      col: 1
+      row: 1
+    - module: todo
+      col: 2
+      row: 1
+    - module: mantra
+      col: 1
+      row: 2
+    - module: done
+      col: 2
+      row: 2
+
+modules:
+  focus:
+    type: text
+    title: "本月重点"
+    content: "把一个项目做成，而不是同时开三个头。"
+
+  todo:
+    type: todo
+    title: "要做的事"
+    groups:
+      - name: "唯一重点"
+        items:
+          - text: "交付一个完整可用版本"
+            done: false
+
+  mantra:
+    type: quote
+    title: "提醒"
+    random: false
+    items:
+      - text: "完成，比完美更稀缺。"
+        author: "Deskboard"
+
+  done:
+    type: text
+    title: "已经做到"
+    content:
+      - "每天写下最重要的一件事"
+      - "减少无效承诺"
+
+behavior:
+  show_on_desktop: true
+  opacity: 0.95
+  position: center
+  size:
+    width: 1180
+    height: 720
