@@ -19,48 +19,68 @@ function formatSchemaErrors(errors) {
     .join('; ');
 }
 
-function assertLayoutReferences(rawConfig) {
-  const moduleNames = new Set(Object.keys(rawConfig.modules));
-
-  // 支持新格式（desktop/overlay）和旧格式
-  const layouts = [];
-  if (rawConfig.layout.desktop || rawConfig.layout.overlay) {
-    if (rawConfig.layout.desktop) layouts.push(rawConfig.layout.desktop);
-    if (rawConfig.layout.overlay) layouts.push(rawConfig.layout.overlay);
-  } else {
-    layouts.push(rawConfig.layout);
+// 旧版 layout.desktop/overlay 归并为单一 layout；overlay 排版更完整，优先保留
+export function normalizeLayout(layout) {
+  if (!layout || typeof layout !== 'object') {
+    return { columns: 2, gap: 20, cells: [] };
   }
 
-  for (const layout of layouts) {
-    for (const cell of (layout.cells || [])) {
-      if (!moduleNames.has(cell.module)) {
-        throw new Error(`Layout references unknown module "${cell.module}"`);
-      }
+  if (Array.isArray(layout.cells)) {
+    return layout;
+  }
+
+  if (layout.overlay) {
+    return layout.overlay;
+  }
+
+  if (layout.desktop) {
+    return layout.desktop;
+  }
+
+  return layout;
+}
+
+function assertLayoutReferences(rawConfig) {
+  const moduleNames = new Set(Object.keys(rawConfig.modules));
+  const layout = normalizeLayout(rawConfig.layout);
+
+  for (const cell of (layout.cells || [])) {
+    if (!moduleNames.has(cell.module)) {
+      throw new Error(`Layout references unknown module "${cell.module}"`);
     }
   }
 }
 
-function applyDefaults(rawConfig) {
-  // 处理 layout 兼容性：旧格式自动转成新格式
-  const layout = rawConfig.layout;
-  const normalizedLayout = layout.desktop || layout.overlay
-    ? layout
-    : { desktop: layout, overlay: layout };
+// text 模块旧字段 full/short 归并到 content，渲染层只认 content
+function normalizeTextModule(moduleConfig) {
+  if (moduleConfig.type !== 'text') {
+    return moduleConfig;
+  }
 
-  // 处理 modules 的 show_in 默认值
+  const { short: _short, full, show_in: _showIn, ...rest } = moduleConfig;
+
+  if (rest.content !== undefined) {
+    return rest;
+  }
+
+  if (full !== undefined) {
+    return { ...rest, content: full };
+  }
+
+  return rest;
+}
+
+function applyDefaults(rawConfig) {
   const normalizedModules = Object.fromEntries(
     Object.entries(rawConfig.modules).map(([name, moduleConfig]) => [
       name,
-      {
-        show_in: ['desktop', 'overlay'],
-        ...moduleConfig,
-      },
+      normalizeTextModule(moduleConfig),
     ]),
   );
 
   return {
     ...rawConfig,
-    layout: normalizedLayout,
+    layout: normalizeLayout(rawConfig.layout),
     modules: normalizedModules,
     banner: {
       enabled: false,

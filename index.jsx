@@ -4,11 +4,11 @@ import { TextBlock } from './src/components/TextBlock.jsx';
 import { TodoList } from './src/components/TodoList.jsx';
 import { Quote } from './src/components/Quote.jsx';
 import { parseConfigDocument } from './src/core/config.js';
-import { applyModeEvent, resolveMode } from './src/core/mode.js';
-import { ModeChrome } from './src/components/ModeChrome.jsx';
 import {
   getBoardPlacementStyle,
+  getDesktopMaxHeight,
   getPanelStyle,
+  getScrollSurfaceStyle,
   getTodayLabel,
   prepareModuleViewModels,
 } from './src/core/rendering.js';
@@ -127,34 +127,28 @@ export const initialState = {
   error: null,
   renderVersion: 0,
   lastOutput: null,
-  mode: 'desktop',
 };
 
 function formatConfigError(error) {
   const lineMatch = error.message.match(/line (\d+)/i);
   const line = lineMatch ? lineMatch[1] : null;
-  
+
   let friendly = '⚠ 配置错误';
   if (line) {
     friendly += `：第 ${line} 行`;
   }
-  
+
   const yamlMatch = error.message.match(/YAMLException[\s\S]*?^\s*(.+)/m);
   if (yamlMatch) {
     friendly += `\n${yamlMatch[1].trim()}`;
   } else {
     friendly += `\n${error.message}`;
   }
-  
+
   return friendly;
 }
 
 export function updateState(event, previousState = initialState) {
-  const modeState = applyModeEvent(event, previousState);
-  if (modeState) {
-    return modeState;
-  }
-
   const outputChanged = event.output !== previousState.lastOutput;
   const nextRenderVersion = outputChanged
     ? (previousState.renderVersion || 0) + 1
@@ -172,7 +166,6 @@ export function updateState(event, previousState = initialState) {
       error: null,
       renderVersion: nextRenderVersion,
       lastOutput: event.output,
-      mode: resolveMode(previousState),
     };
   } catch (error) {
     return {
@@ -180,13 +173,11 @@ export function updateState(event, previousState = initialState) {
       error: formatConfigError(error),
       renderVersion: nextRenderVersion,
       lastOutput: event.output,
-      mode: resolveMode(previousState),
     };
   }
 }
 
 function renderModule(module, styles) {
-  // 不再过滤空内容模块，让各组件自己处理空状态
   switch (module.kind) {
     case 'text':
       return <TextBlock module={module} styles={styles} />;
@@ -199,27 +190,7 @@ function renderModule(module, styles) {
   }
 }
 
-export function init(dispatch) {
-  window.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape') {
-      dispatch({ type: 'SET_MODE', mode: 'desktop' });
-    }
-  });
-}
-
-function renderBoard(config, renderVersion, mode = 'desktop', dispatch) {
-
-  // 过滤当前模式的模块
-  const filteredModules = Object.fromEntries(
-    Object.entries(config.modules).filter(([name, moduleConfig]) => {
-      const showIn = moduleConfig.show_in || ['desktop', 'overlay'];
-      return showIn.includes(mode);
-    })
-  );
-
-  // 选择当前模式的 layout
-  const layoutConfig = config.layout[mode] || config.layout;
-
+function renderBoard(config, renderVersion) {
   const today = new Date();
   const year = today.getFullYear();
   const month = today.getMonth();
@@ -236,13 +207,7 @@ function renderBoard(config, renderVersion, mode = 'desktop', dispatch) {
 
   const configWithRuntimeMeta = {
     ...config,
-    layout: layoutConfig,
-    modules: filteredModules,
-    mode,
     todayLabel: getTodayLabel(today),
-    toggleMode: dispatch
-      ? () => dispatch({ type: 'SET_MODE', mode: mode === 'desktop' ? 'overlay' : 'desktop' })
-      : undefined,
     banner: {
       ...config.banner,
       title: config.banner?.title || autoTitle,
@@ -253,19 +218,21 @@ function renderBoard(config, renderVersion, mode = 'desktop', dispatch) {
   };
 
   const templateConfig = TEMPLATE_REGISTRY[configWithRuntimeMeta.meta.template] || TEMPLATE_REGISTRY.grid;
-  const styles = templateConfig.createStyles(configWithRuntimeMeta);
-  const moduleViewModels = prepareModuleViewModels(configWithRuntimeMeta.modules, mode);
-  
-  // 检查 layout 引用的模块是否都存在
+  const styles = {
+    ...templateConfig.createStyles(configWithRuntimeMeta),
+    scrollSurface: getScrollSurfaceStyle(),
+  };
+  const moduleViewModels = prepareModuleViewModels(configWithRuntimeMeta.modules);
+
   const definedModules = new Set(Object.keys(moduleViewModels));
   const missingModules = configWithRuntimeMeta.layout.cells
     .filter(cell => !definedModules.has(cell.module))
     .map(cell => cell.module);
-  
+
   if (missingModules.length > 0) {
     console.warn('Deskboard: missing modules:', missingModules);
   }
-  
+
   const moduleNodes = Object.fromEntries(
     Object.entries(moduleViewModels).map(([name, module]) => [
       name,
@@ -279,33 +246,12 @@ function renderBoard(config, renderVersion, mode = 'desktop', dispatch) {
     height: window.screen?.availHeight || window.innerHeight,
   };
 
-  const shellStyle = getBoardPlacementStyle(configWithRuntimeMeta.behavior, screenBounds, mode);
-
-  if (mode === 'overlay') {
-    return (
-      <div
-        key={`deskboard-render-${renderVersion}`}
-        style={shellStyle}
-        onClick={() => dispatch({ type: 'SET_MODE', mode: 'desktop' })}
-      >
-        <div
-          style={getPanelStyle('overlay')}
-          onClick={(event) => event.stopPropagation()}
-        >
-          <ModeChrome mode={mode} dispatch={dispatch} />
-          <Template config={configWithRuntimeMeta} modules={moduleNodes} styles={styles} />
-        </div>
-      </div>
-    );
-  }
-
   return (
     <div
       key={`deskboard-render-${renderVersion}`}
-      style={shellStyle}
+      style={getBoardPlacementStyle(configWithRuntimeMeta.behavior, screenBounds)}
     >
-      <div style={getPanelStyle('desktop')}>
-        <ModeChrome mode={mode} dispatch={dispatch} />
+      <div style={getPanelStyle()}>
         <Template config={configWithRuntimeMeta} modules={moduleNodes} styles={styles} />
       </div>
     </div>
@@ -337,7 +283,7 @@ function ErrorState({ error }) {
   );
 }
 
-export function render({ config, error, renderVersion, mode }, dispatch) {
+export function render({ config, error, renderVersion }) {
   if (error) {
     return <ErrorState error={error} />;
   }
@@ -346,5 +292,5 @@ export function render({ config, error, renderVersion, mode }, dispatch) {
     return null;
   }
 
-  return renderBoard(config, renderVersion, mode || 'desktop', dispatch);
+  return renderBoard(config, renderVersion);
 }

@@ -55,13 +55,12 @@ export function Layout({ config, modules, styles }) {
   });
 
   return (
-    <div style={styles.frame}>
+    <div style={{ ...styles.frame, ...styles.scrollSurface }}>
       {config.banner?.enabled ? (
         <Banner
           banner={config.banner}
           todayLabel={config.todayLabel}
           styles={styles}
-          onToggleMode={config.toggleMode}
         />
       ) : null}
       <div style={styles.grid}>

@@ -2,60 +2,75 @@
 
 **把每个月想盯住的事，铺在 macOS 桌面上。**
 
-Deskboard 是一个运行在 [Übersicht](https://tracesof.net/uebersicht/) 上的月度桌面仪表盘：内容叠在壁纸之上、普通窗口之下，不抢焦点，但一眼能看见本月重点。改 `config.yaml` 就能换文案、布局和模块，不用单独做配置界面——**配置即视图**。
+Deskboard 是一个运行在 [Übersicht](https://tracesof.net/uebersicht/) 上的月度桌面仪表盘：内容叠在壁纸之上、普通窗口之下，不抢焦点，一眼能看见本月重点。改 `config.yaml` 就能换文案、布局和模块——**配置即视图**。
 
 ## 能做什么
 
-- **双布局**：`layout.desktop` 是平时贴在桌面上的精简卡片；点右上角 **⤢** 进入 `layout.overlay` 看完整版（待办、长文等），**✕**、点暗处或 **Esc** 收起。
-- **模块**：`text`（支持 Markdown / 长短文）、`todo`（分组待办）、`quote`（语录，可随机一条）。
-- **模板**：`grid`（玻璃网格、错峰入场）与 `elegant`（更克制的排版与横幅进度）。
-- **横幅**：顶部可显示月份标题、副标题、本月进度与实时日期角标。
-- **示例**：`EXAMPLES/` 里有多份完整配置，复制改字就能用。
+- **单一布局**：所有模块一次性铺在桌面上；内容超出时在面板内滚动（已预留 Dock / 菜单栏安全区）。
+- **模块**：`text`（Markdown / 列表）、`todo`（分组待办）、`quote`（语录，可随机一条）。
+- **模板**：`elegant`（默认，iOS 风格不透明玻璃 + 横幅进度）与 `grid`（信息密度更高的网格）。
+- **横幅**：月份标题、副标题、本月进度条、实时日期。
+- **Agent 友好**：`schema.json` + `EXAMPLES/` + [排版指南](./AGENT-LAYOUT.md)。
 
 ## 环境要求
 
 - macOS
-- [Übersicht](https://tracesof.net/uebersicht/)（免费桌面 widget 宿主）
+- [Übersicht](https://tracesof.net/uebersicht/)
 
 ## 安装
 
-1. 安装 Übersicht，从菜单栏打开一次。
-2. 克隆本仓库，在项目目录执行 `npm install`（安装 YAML 解析等依赖）。
-3. 软链到 Übersicht 的 widgets 目录：
-
 ```bash
+git clone https://github.com/hwy11/deskboard.git
+cd deskboard
+npm install
 ln -sf "$(pwd)" "$HOME/Library/Application Support/Übersicht/widgets/deskboard"
 ```
 
-4. 菜单栏 **Übersicht → Refresh All Widgets**，用 **F11** 或「显示桌面」查看效果。
+菜单栏 **Übersicht → Refresh All Widgets**，回到桌面即可看到 widget。
 
-若点不到 widget 上的按钮：在 **Übersicht → Preferences → Interaction** 勾选 **Enable interaction**；必要时在 **系统设置 → 隐私与安全性 → 辅助功能** 中允许 Übersicht，再刷新一次。
+若需要点击或滚动面板：在 **Übersicht → Preferences → Interaction** 勾选 **Enable interaction**。
 
-## 怎么用
+## 配置结构
 
-默认读项目根目录的 `config.yaml`。改文件后 Übersicht 会自动重载。
-
-常用字段：
+默认读项目根目录的 `config.yaml`，改完自动重载。
 
 | 区域 | 作用 |
 |------|------|
-| `meta` | 模板名（`grid` / `elegant`）、主题、字体、强调色 |
-| `banner` | 顶部横幅文案与是否显示 |
-| `layout.desktop` / `layout.overlay` | 两种模式下的网格与模块摆放 |
-| `modules` | 各模块内容与类型；`show_in` 控制只在 desktop 或 overlay 出现 |
+| `meta` | 模板（`elegant` / `grid`）、主题、字体、强调色 |
+| `banner` | 顶部横幅 |
+| `layout` | 列数、间距、`cells` 里写 `module` / `col` / `row` |
+| `modules` | 各模块内容与类型 |
+| `behavior` | 透明度、位置、面板宽度等 |
 
-`text` 模块可写 `short`（桌面精简）和 `full`（展开时长文）。结构说明见仓库里的 `schema.json`。
+`text` 模块用 `content` 写字（字符串或列表）。旧字段 `short` / `full`、`show_in`、`layout.desktop/overlay` 仍会被兼容解析，但新配置请只用单一 `layout`。
 
-指定别的配置文件（可选）：
+指定别的配置文件：
 
 ```bash
 export DESKBOARD_CONFIG_PATH="/path/to/your.yaml"
 ```
 
-## 预览
+## 开发
 
-浏览器可打开 `http://127.0.0.1:41416/` 做粗预览；字体、层级与点击交互以 macOS 桌面层为准。
+```bash
+npm test
+./node_modules/.bin/esbuild index.jsx --bundle --format=esm --platform=browser --external:uebersicht --outfile=/tmp/deskboard-widget-check.js
+```
 
-## 版本
+## 预览说明
 
-当前为 **V1**：双模板、三类模块、desktop/overlay 切换与示例配置。后续计划见 issue / release，欢迎反馈使用场景。
+Übersicht 会在本地起调试服务（默认 `http://127.0.0.1:41416/`），可用于粗看布局。**真实效果以 macOS 桌面层为准**；若浏览器报 `Could not connect`，说明 Übersicht 未运行或调试端口未启动，重启 Übersicht 即可，不影响桌面 widget。
+
+## 更新记录
+
+### V1.1（当前）
+
+- **去掉 desktop / overlay 双形态**：不再有点击展开、模式切换；所有内容一张盘铺满桌面。
+- **视觉**：`elegant` 模板改为不透明 iOS 风格材质（渐变 + 描边 + 阴影），避免 `backdrop-filter` 滚动时闪烁透底。
+- **布局**：面板自动避开顶部菜单栏与底部 Dock；内容区支持惯性滚动。
+- **配置**：`config.yaml` 合并为单一 `layout`；旧双布局配置会自动归并（优先 `overlay` 排版）。
+- **代码清理**：移除 `ModeChrome`、`mode.js` 及相关测试。
+
+### V1
+
+- 首版发布：`grid` / `elegant` 模板，`text` / `todo` / `quote` 模块，YAML + schema 校验，示例配置。

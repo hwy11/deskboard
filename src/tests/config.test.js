@@ -51,7 +51,7 @@ describe('parseConfigDocument', () => {
     const config = parseConfigDocument(validConfig);
 
     expect(config.meta.template).toBe('grid');
-    expect(config.layout.desktop.cells).toHaveLength(2);
+    expect(config.layout.cells).toHaveLength(2);
     expect(config.modules.todos.groups[0].items[0].done).toBe(false);
   });
 
@@ -69,5 +69,42 @@ describe('parseConfigDocument', () => {
     expect(() => parseConfigDocument(invalidConfig)).toThrow(
       'Config validation failed',
     );
+  });
+
+  it('migrates legacy layout.overlay to a single layout', () => {
+    const legacyConfig = `
+meta:
+  template: grid
+layout:
+  desktop:
+    columns: 4
+    gap: 16
+    cells:
+      - module: fortune
+        col: 1
+  overlay:
+    columns: 2
+    gap: 20
+    cells:
+      - module: fortune
+        col: 1
+modules:
+  fortune:
+    type: text
+    title: "运势"
+    full: "完整正文"
+behavior:
+  show_on_desktop: true
+  opacity: 1
+  position: center
+  size:
+    width: 1200
+    height: 800
+`;
+
+    const config = parseConfigDocument(legacyConfig);
+
+    expect(config.layout.columns).toBe(2);
+    expect(config.modules.fortune.content).toBe('完整正文');
   });
 });

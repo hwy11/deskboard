@@ -27,7 +27,7 @@ export function Layout({ config, modules, styles }) {
       <div style={styles.noiseLayer} />
       <div style={styles.dateBadge}>{config.todayLabel}</div>
       {config.banner?.enabled ? (
-        <Banner banner={config.banner} styles={styles} onToggleMode={config.toggleMode} />
+        <Banner banner={config.banner} styles={styles} />
       ) : null}
       <div style={styles.grid}>
         {config.layout.cells.map((cell, index) => (

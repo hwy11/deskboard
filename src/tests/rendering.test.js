@@ -1,9 +1,13 @@
 import { describe, expect, it, vi } from 'vitest';
 
+import { normalizeLayout } from '../core/config.js';
 import {
+  DESKTOP_INSETS,
   getBoardFitMetrics,
   getBoardPlacementStyle,
+  getDesktopMaxHeight,
   getPanelStyle,
+  getScrollSurfaceStyle,
   getTodayLabel,
   pickQuoteItems,
   prepareModuleViewModels,
@@ -70,37 +74,46 @@ describe('prepareModuleViewModels', () => {
     expect(viewModels.todos.groups[0].items[0].done).toBe(true);
     expect(viewModels.quotes.items[0].author).toBe('Sheryl');
   });
+
+  it('uses content field for text modules', () => {
+    const viewModels = prepareModuleViewModels({
+      fortune: {
+        type: 'text',
+        title: '运势',
+        content: '完整正文',
+      },
+    });
+
+    expect(viewModels.fortune.text).toBe('完整正文');
+  });
+});
+
+describe('normalizeLayout', () => {
+  it('prefers overlay layout when migrating legacy dual layouts', () => {
+    const layout = normalizeLayout({
+      desktop: { columns: 4, gap: 16, cells: [{ module: 'a', col: 1 }] },
+      overlay: { columns: 2, gap: 24, cells: [{ module: 'b', col: 1 }] },
+    });
+
+    expect(layout.columns).toBe(2);
+    expect(layout.cells[0].module).toBe('b');
+  });
 });
 
 describe('getBoardPlacementStyle', () => {
-  it('centers the board using the configured size', () => {
+  it('anchors the board between menu bar and dock safe areas', () => {
     const style = getBoardPlacementStyle({
       position: 'center',
       opacity: 0.95,
       size: { width: 1400, height: 900 },
     });
 
-    expect(style.position).toBe('fixed');
-    expect(style.inset).toBe('0');
-    expect(style.zIndex).toBe(9999);
-    expect(style.backgroundColor).toBe('rgba(0, 0, 0, 0.4)');
-    expect(style.display).toBe('flex');
-    expect(style.pointerEvents).toBe('auto');
-  });
-
-  it('positions the board at top for desktop mode', () => {
-    const style = getBoardPlacementStyle({
-      position: 'center',
-      opacity: 0.95,
-      size: { width: 1400, height: 900 },
-    }, null, 'desktop');
-
-    expect(style.top).toBe('60px');
+    expect(style.position).toBe('absolute');
+    expect(style.top).toBe(`${DESKTOP_INSETS.top}px`);
     expect(style.left).toBe('50%');
     expect(style.transform).toBe('translateX(-50%)');
-    expect(style.width).toBe('min(1400px, calc(100vw - 120px))');
-    expect(style.height).toBe('auto');
-    expect(style.boxSizing).toBe('border-box');
+    expect(style.maxHeight).toBe(getDesktopMaxHeight());
+    expect(style.pointerEvents).toBe('none');
   });
 
   it('scales the board down to 90% of the available screen while preserving ratio', () => {
@@ -124,33 +137,23 @@ describe('getBoardPlacementStyle', () => {
       { width: 1280, height: 720 },
     );
 
-    expect(style.width).toBe('100vw');
-    expect(style.height).toBe('100vh');
-    expect(style.position).toBe('fixed');
-    expect(style.zIndex).toBe(9999);
-
-    // desktop 模式
-    const desktopStyle = getBoardPlacementStyle(
-      {
-        position: 'center',
-        opacity: 0.95,
-        size: { width: 1400, height: 900 },
-      },
-      { width: 1280, height: 720 },
-      'desktop',
-    );
-
-    expect(desktopStyle.width).toBe('min(1008px, calc(100vw - 120px))');
-    expect(desktopStyle.height).toBe('auto');
-    expect(desktopStyle.transform).toBe('translateX(-50%)');
+    expect(style.width).toBe(`min(1008px, calc(100vw - ${DESKTOP_INSETS.horizontal * 2}px))`);
+    expect(style.transform).toBe('translateX(-50%)');
   });
 
-  it('sizes the overlay panel as a flex column for internal scrolling', () => {
-    const panel = getPanelStyle('overlay');
+  it('sizes the panel with dock-aware max height', () => {
+    const panel = getPanelStyle();
 
-    expect(panel.height).toBe('calc(100vh - 64px)');
-    expect(panel.display).toBe('flex');
-    expect(panel.minHeight).toBe(0);
+    expect(panel.maxHeight).toBe(getDesktopMaxHeight());
+    expect(panel.width).toBe('100%');
+  });
+
+  it('enables momentum scroll on the frame without backdrop blur', () => {
+    const scroll = getScrollSurfaceStyle();
+
+    expect(scroll.WebkitOverflowScrolling).toBe('touch');
+    expect(scroll.overscrollBehavior).toBe('contain');
+    expect(scroll.pointerEvents).toBe('auto');
   });
 
   it('keeps the board at full size when it fits within 90% of the screen', () => {

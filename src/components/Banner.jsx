@@ -1,20 +1,12 @@
 import { React } from 'uebersicht';
 
-export function Banner({ banner, todayLabel, styles, onToggleMode }) {
+export function Banner({ banner, todayLabel, styles }) {
   const progressText = banner.daysUntilMonthEnd === '今天月底'
     ? '今天月底'
     : `距月底 ${banner.daysUntilMonthEnd} 天`;
 
-  const bannerStyle = onToggleMode
-    ? { ...styles.banner, pointerEvents: 'auto', cursor: 'default' }
-    : styles.banner;
-
   return (
-    <section
-      style={bannerStyle}
-      onDoubleClick={onToggleMode}
-      title={onToggleMode ? '双击展开或收起完整版' : undefined}
-    >
+    <section style={styles.banner}>
       <div style={styles.bannerLeft}>
         <h1 style={styles.bannerTitle}>{banner.title}</h1>
         {banner.motto ? <div style={styles.bannerMotto}>{banner.motto}</div> : null}

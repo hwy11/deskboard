@@ -1,4 +1,6 @@
-const noiseTexture = 'url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%27120%27 height=%27120%27 viewBox=%270 0 120 120%27%3E%3Cfilter id=%27n%27%3E%3CfeTurbulence type=%27fractalNoise%27 baseFrequency=%270.85%27 numOctaves=%273%27 stitchTiles=%27stitch%27/%3E%3C/filter%3E%3Crect width=%27120%27 height=%27120%27 filter=%27url(%23n)%27 opacity=%270.03%27/%3E%3C/svg%3E")';
+// 不用 data-uri SVG 里的 url(#id)，WebKit 在 Übersicht webview 里可能误解析成相对路径请求
+
+import { getDesktopMaxHeight } from '../../core/rendering.js';
 
 function parseGridLine(value) {
   if (typeof value === 'number') return value;
@@ -14,40 +16,32 @@ function getRowCount(layout) {
 
 export function createElegantStyles(config) {
   const accent = config.meta.accent_color || '#9B8B6E';
-  const isDesktop = config.mode === 'desktop';
   const columns = config.layout?.columns || 2;
   const gap = config.layout?.gap || 24;
   const rowCount = getRowCount(config.layout);
   const gridTemplateColumns = columns === 2 ? '55fr 45fr' : `repeat(${columns}, 1fr)`;
 
-  const frameGlass = `${noiseTexture}, radial-gradient(circle at top left, rgba(200, 180, 220, 0.12) 0%, transparent 65%), rgba(255, 253, 250, 0.78)`;
+  // 不透明「玻璃」：渐变 + 描边 + 阴影模拟 iOS 材质，不用 backdrop-filter（滚动时会闪透明）
+  const frameBg = 'linear-gradient(165deg, #FAFAFC 0%, #F4F4F8 52%, #EEEAF3 100%)';
+  const cardBg = 'linear-gradient(180deg, #FFFFFF 0%, #F8F8FA 100%)';
 
   return {
     frame: {
       position: 'relative',
       width: '100%',
-      height: isDesktop ? 'auto' : '100%',
-      maxHeight: isDesktop ? undefined : '100%',
+      maxHeight: getDesktopMaxHeight(),
       display: 'flex',
       flexDirection: 'column',
-      gap: '32px',
-      padding: '36px',
+      gap: '28px',
+      padding: '32px 36px 40px',
       boxSizing: 'border-box',
-      borderRadius: '24px',
+      borderRadius: '28px',
       animation: 'deskboardFrameIn 560ms cubic-bezier(0.2, 0.8, 0.2, 1) both',
-      background: isDesktop
-        ? 'linear-gradient(135deg, #F2EDE4 0%, #E8DFD2 100%)'
-        : frameGlass,
-      border: isDesktop ? 'none' : '1px solid rgba(255, 255, 255, 0.55)',
-      backdropFilter: isDesktop ? undefined : 'blur(48px) saturate(150%)',
-      boxShadow: isDesktop
-        ? 'inset 0 0 0 1px rgba(155, 139, 110, 0.08)'
-        : '0 24px 80px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.85)',
-      color: '#2C2825',
+      background: frameBg,
+      border: '1px solid rgba(255, 255, 255, 0.95)',
+      boxShadow: '0 28px 72px rgba(15, 15, 35, 0.14), 0 8px 24px rgba(15, 15, 35, 0.06), inset 0 1px 0 rgba(255, 255, 255, 1), inset 0 0 0 1px rgba(0, 0, 0, 0.04)',
+      color: '#1C1C1E',
       fontFamily: '"PingFang SC", "SF Pro Text", -apple-system, sans-serif',
-      pointerEvents: 'none',
-      overflow: isDesktop ? undefined : 'auto',
-      minHeight: isDesktop ? undefined : 0,
     },
     dateBadge: {
       position: 'absolute',
@@ -84,18 +78,18 @@ export function createElegantStyles(config) {
     },
     bannerTitle: {
       margin: 0,
-      fontSize: '48px',
-      lineHeight: 1.1,
-      fontWeight: 300,
-      fontFamily: '"PingFang SC", "SF Pro Text", -apple-system, sans-serif',
-      letterSpacing: '-0.02em',
-      color: '#2C2825',
+      fontSize: '44px',
+      lineHeight: 1.08,
+      fontWeight: 600,
+      fontFamily: '"PingFang SC", "SF Pro Display", -apple-system, sans-serif',
+      letterSpacing: '-0.03em',
+      color: '#1C1C1E',
     },
     bannerMotto: {
       fontSize: '15px',
       fontWeight: 400,
-      lineHeight: 1.6,
-      color: '#7A7269',
+      lineHeight: 1.5,
+      color: '#636366',
       maxWidth: '100%',
       overflow: 'hidden',
       textOverflow: 'ellipsis',
@@ -116,10 +110,10 @@ export function createElegantStyles(config) {
       gap: '4px',
     },
     progressBar: {
-      width: '120px',
-      height: '3px',
-      borderRadius: '2px',
-      background: 'rgba(155, 139, 110, 0.15)',
+      width: '128px',
+      height: '4px',
+      borderRadius: '4px',
+      background: 'rgba(0, 0, 0, 0.06)',
       overflow: 'hidden',
     },
     progressBarFill: {
@@ -130,8 +124,8 @@ export function createElegantStyles(config) {
     },
     progressLabel: {
       fontSize: '12px',
-      fontWeight: 400,
-      color: '#B5AC9F',
+      fontWeight: 500,
+      color: '#8E8E93',
       whiteSpace: 'nowrap',
     },
     romanDate: {
@@ -143,11 +137,11 @@ export function createElegantStyles(config) {
       whiteSpace: 'nowrap',
     },
     grid: {
-      flex: isDesktop ? undefined : '0 0 auto',
+      flex: '0 0 auto',
       display: 'grid',
       gridTemplateColumns,
-      gridTemplateRows: isDesktop ? undefined : `repeat(${rowCount}, auto)`,
-      gridAutoRows: isDesktop ? '220px' : 'auto',
+      gridTemplateRows: `repeat(${rowCount}, auto)`,
+      gridAutoRows: 'auto',
       gap: `${gap}px`,
       alignContent: 'start',
     },
@@ -159,19 +153,16 @@ export function createElegantStyles(config) {
     card: {
       minHeight: 0,
       minWidth: 0,
-      height: isDesktop ? '220px' : undefined,
-      overflow: isDesktop ? 'hidden' : undefined,
-      border: '1px solid rgba(255, 255, 255, 0.6)',
-      borderRadius: '16px',
-      padding: '24px',
+      border: '1px solid rgba(0, 0, 0, 0.05)',
+      borderRadius: '20px',
+      padding: '22px 24px',
       boxSizing: 'border-box',
       display: 'flex',
       flexDirection: 'column',
-      gap: '16px',
+      gap: '14px',
       pointerEvents: 'auto',
-      backdropFilter: 'blur(60px) saturate(150%)',
-      background: `${noiseTexture}, radial-gradient(circle at top left, rgba(200, 180, 220, 0.15) 0%, transparent 70%), rgba(255, 253, 250, 0.55)`,
-      boxShadow: '0 1px 2px rgba(120, 100, 80, 0.04), 0 8px 24px rgba(120, 100, 80, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.9)',
+      background: cardBg,
+      boxShadow: '0 1px 2px rgba(0, 0, 0, 0.03), 0 8px 24px rgba(0, 0, 0, 0.05), inset 0 1px 0 rgba(255, 255, 255, 1)',
     },
     cardReference: {
       // 背景由 card 统一设置，此处不覆盖以保留 glass 质感
@@ -211,7 +202,7 @@ export function createElegantStyles(config) {
       gap: '12px',
       color: '#2C2825',
       overflowX: 'hidden',
-      overflowY: isDesktop ? 'hidden' : 'visible',
+      overflowY: 'visible',
     },
     markdownBlock: {
       margin: 0,

@@ -27,15 +27,11 @@ function normalizeTextContent(content) {
   };
 }
 
-export function prepareModuleViewModels(modules, mode = 'desktop') {
+export function prepareModuleViewModels(modules) {
   return Object.fromEntries(
     Object.entries(modules).map(([name, moduleConfig]) => {
       if (moduleConfig.type === 'text') {
-        // desktop 模式优先用 short（即使为空字符串），否则用 full 或 content
-        const rawContent = mode === 'desktop' && moduleConfig.short !== undefined
-          ? moduleConfig.short
-          : moduleConfig.full || moduleConfig.content;
-        const normalized = normalizeTextContent(rawContent);
+        const normalized = normalizeTextContent(moduleConfig.content ?? '');
         return [
           name,
           {
@@ -85,6 +81,18 @@ export function getBoardFitMetrics(behavior, screenBounds) {
   };
 }
 
+// 避开顶部菜单栏和底部 Dock，避免内容被挡住
+export const DESKTOP_INSETS = {
+  top: 36,
+  bottom: 96,
+  horizontal: 48,
+};
+
+export function getDesktopMaxHeight() {
+  const { top, bottom } = DESKTOP_INSETS;
+  return `calc(100vh - ${top + bottom}px)`;
+}
+
 export function getTodayLabel(date = new Date()) {
   const month = date.getMonth() + 1;
   const day = date.getDate();
@@ -94,64 +102,42 @@ export function getTodayLabel(date = new Date()) {
   return `今天 ${month} 月 ${day} 日 · 距月底 ${daysUntilMonthEnd} 天`;
 }
 
-export function getBoardPlacementStyle(behavior, screenBounds, mode = 'overlay') {
+// 桌面常驻：顶部居中；不用 flex:1 撑高，否则在 height:auto 容器里会被压成 0
+export function getBoardPlacementStyle(behavior, screenBounds) {
   const fit = screenBounds
     ? getBoardFitMetrics(behavior, screenBounds)
     : { width: behavior.size.width, height: behavior.size.height, scale: 1 };
 
-  if (mode === 'desktop') {
-    return {
-      position: 'absolute',
-      opacity: behavior.opacity ?? 1,
-      top: '60px',
-      left: '50%',
-      transform: 'translateX(-50%)',
-      width: `min(${Math.round(fit.width * fit.scale)}px, calc(100vw - 120px))`,
-      height: 'auto',
-      boxSizing: 'border-box',
-      pointerEvents: 'none',
-      zIndex: 1,
-    };
-  }
-
-  // overlay 外壳：全屏遮罩；滚动放在内层 frame，避免 shell overflow:hidden 裁掉底部
   return {
-    position: 'fixed',
-    inset: '0',
+    position: 'absolute',
     opacity: behavior.opacity ?? 1,
-    width: '100vw',
-    height: '100vh',
+    top: `${DESKTOP_INSETS.top}px`,
+    left: '50%',
+    transform: 'translateX(-50%)',
+    width: `min(${Math.round(fit.width * fit.scale)}px, calc(100vw - ${DESKTOP_INSETS.horizontal * 2}px))`,
+    maxHeight: getDesktopMaxHeight(),
     boxSizing: 'border-box',
-    pointerEvents: 'auto',
-    zIndex: 9999,
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: 'rgba(0, 0, 0, 0.4)',
-    backdropFilter: 'blur(8px)',
-    padding: '32px',
+    pointerEvents: 'none',
+    zIndex: 1,
   };
 }
 
-export function getPanelStyle(mode) {
-  if (mode === 'overlay') {
-    return {
-      position: 'relative',
-      width: 'min(1400px, calc(100vw - 64px))',
-      height: 'calc(100vh - 64px)',
-      maxHeight: 'calc(100vh - 64px)',
-      boxSizing: 'border-box',
-      pointerEvents: 'auto',
-      display: 'flex',
-      flexDirection: 'column',
-      minHeight: 0,
-    };
-  }
-
+export function getPanelStyle() {
   return {
     position: 'relative',
     width: '100%',
+    maxHeight: getDesktopMaxHeight(),
     boxSizing: 'border-box',
     pointerEvents: 'none',
+  };
+}
+
+// frame 滚动区共用：不用 backdrop-filter，避免 WebKit 滚动时透明层闪烁
+export function getScrollSurfaceStyle() {
+  return {
+    overflow: 'auto',
+    WebkitOverflowScrolling: 'touch',
+    overscrollBehavior: 'contain',
+    pointerEvents: 'auto',
   };
 }
