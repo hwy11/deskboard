@@ -73,7 +73,8 @@ fn main() {
                 .build(app)?;
 
             if let Some(window) = app.get_webview_window("main") {
-                let _ = window.set_always_on_bottom(true);
+                let _ = window.show();
+                let _ = window.set_focus();
             }
 
             Ok(())
