@@ -11,6 +11,10 @@ type LoadState =
   | { status: 'ready'; config: BoardConfig; layoutState: LayoutState }
   | { status: 'error'; message: string };
 
+function hasTauriRuntime() {
+  return typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
+}
+
 export function App() {
   const [editMode, setEditMode] = useState(false);
   const [loadState, setLoadState] = useState<LoadState>({ status: 'loading' });
@@ -22,6 +26,8 @@ export function App() {
   }, []);
 
   useEffect(() => {
+    if (!hasTauriRuntime()) return;
+
     const cleanups = [
       listen('deskboard://toggle-edit', () => setEditMode((value) => !value)),
       listen('deskboard://reload', () => {

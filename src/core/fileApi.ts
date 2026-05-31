@@ -10,7 +10,15 @@ interface FilePayload {
   content: string;
 }
 
+function hasTauriRuntime() {
+  return typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
+}
+
 async function readBoardFile(name: string): Promise<string> {
+  if (!hasTauriRuntime()) {
+    throw new Error('Tauri runtime is unavailable');
+  }
+
   const payload = await invoke<FilePayload>('read_board_file', { name });
   return payload.content;
 }
@@ -35,6 +43,10 @@ export async function loadLayoutState(): Promise<LayoutState> {
 }
 
 export async function saveLayoutState(state: LayoutState): Promise<void> {
+  if (!hasTauriRuntime() && import.meta.env.DEV) {
+    return;
+  }
+
   await invoke('write_board_file', {
     name: 'layout-state.json',
     content: JSON.stringify(state, null, 2),
