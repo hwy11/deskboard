@@ -7,6 +7,11 @@ use tauri::{
     Manager,
 };
 
+#[cfg(target_os = "macos")]
+use objc2_app_kit::{NSColor, NSWindow, NSWindowCollectionBehavior};
+#[cfg(target_os = "macos")]
+use objc2_core_graphics::kCGDesktopIconWindowLevel;
+
 #[derive(Debug, Serialize, Deserialize)]
 struct FilePayload {
     content: String,
@@ -46,10 +51,44 @@ fn write_board_file(name: String, content: String) -> Result<(), String> {
     fs::write(dir.join(name), content).map_err(|error| error.to_string())
 }
 
+#[cfg(target_os = "macos")]
+fn configure_desktop_window(window: &tauri::WebviewWindow) -> Result<(), String> {
+    let ns_window = window.ns_window().map_err(|error| error.to_string())? as *mut NSWindow;
+    if ns_window.is_null() {
+        return Err("Unable to access native macOS window".to_string());
+    }
+
+    unsafe {
+        let ns_window = &*ns_window;
+        ns_window.setOpaque(false);
+        ns_window.setBackgroundColor(Some(&NSColor::clearColor()));
+        ns_window.setLevel((kCGDesktopIconWindowLevel - 1) as isize);
+        ns_window.setCollectionBehavior(
+            NSWindowCollectionBehavior::CanJoinAllSpaces
+                | NSWindowCollectionBehavior::Stationary
+                | NSWindowCollectionBehavior::IgnoresCycle
+                | NSWindowCollectionBehavior::FullScreenAuxiliary,
+        );
+        ns_window.setHidesOnDeactivate(false);
+        ns_window.setCanHide(false);
+        ns_window.orderBack(None);
+    }
+
+    Ok(())
+}
+
+#[cfg(not(target_os = "macos"))]
+fn configure_desktop_window(_window: &tauri::WebviewWindow) -> Result<(), String> {
+    Ok(())
+}
+
 fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_shell::init())
         .setup(|app| {
+            #[cfg(target_os = "macos")]
+            let _ = app.set_activation_policy(tauri::ActivationPolicy::Accessory);
+
             let edit = MenuItem::with_id(app, "toggle_edit", "Toggle Edit Mode", true, None::<&str>)?;
             let reload = MenuItem::with_id(app, "reload", "Reload Config", true, None::<&str>)?;
             let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
@@ -74,7 +113,9 @@ fn main() {
 
             if let Some(window) = app.get_webview_window("main") {
                 let _ = window.show();
-                let _ = window.set_focus();
+                if let Err(error) = configure_desktop_window(&window) {
+                    eprintln!("Deskboard: failed to configure desktop window: {error}");
+                }
             }
 
             Ok(())

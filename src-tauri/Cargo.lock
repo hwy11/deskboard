@@ -544,6 +544,8 @@ name = "deskboard"
 version = "2.0.0"
 dependencies = [
  "dirs 5.0.1",
+ "objc2-app-kit",
+ "objc2-core-graphics",
  "serde",
  "serde_json",
  "tauri",

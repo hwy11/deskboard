@@ -65,9 +65,11 @@ export function App() {
 
   return (
     <main className="app-shell">
-      <button className="mode-toggle" onClick={() => setEditMode((value) => !value)}>
-        {editMode ? 'Done' : 'Edit'}
-      </button>
+      {!hasTauriRuntime() ? (
+        <button className="mode-toggle" onClick={() => setEditMode((value) => !value)}>
+          {editMode ? 'Done' : 'Edit'}
+        </button>
+      ) : null}
       <Canvas
         board={board}
         layoutState={loadState.layoutState}

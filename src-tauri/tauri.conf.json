@@ -16,11 +16,14 @@
         "title": "Deskboard",
         "width": 1400,
         "height": 900,
-        "decorations": true,
+        "decorations": false,
         "transparent": true,
-        "resizable": true,
+        "resizable": false,
         "fullscreen": false,
-        "skipTaskbar": false,
+        "focus": false,
+        "skipTaskbar": true,
+        "visibleOnAllWorkspaces": true,
+        "shadow": false,
         "center": true
       }
     ],
