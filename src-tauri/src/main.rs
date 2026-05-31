@@ -1,6 +1,7 @@
 use serde::{Deserialize, Serialize};
 use std::{env, fs, path::PathBuf};
 use tauri::{
+    image::Image,
     menu::{Menu, MenuItem},
     tray::TrayIconBuilder,
     Emitter,
@@ -51,6 +52,10 @@ fn write_board_file(name: String, content: String) -> Result<(), String> {
     fs::write(dir.join(name), content).map_err(|error| error.to_string())
 }
 
+fn window_mode() -> String {
+    env::var("DESKBOARD_WINDOW_MODE").unwrap_or_else(|_| "desktop".to_string())
+}
+
 #[cfg(target_os = "macos")]
 fn configure_desktop_window(window: &tauri::WebviewWindow) -> Result<(), String> {
     let ns_window = window.ns_window().map_err(|error| error.to_string())? as *mut NSWindow;
@@ -77,6 +82,17 @@ fn configure_desktop_window(window: &tauri::WebviewWindow) -> Result<(), String>
     Ok(())
 }
 
+fn configure_preview_window(window: &tauri::WebviewWindow) {
+    let _ = window.set_decorations(true);
+    let _ = window.set_resizable(true);
+    let _ = window.set_shadow(true);
+    let _ = window.set_skip_taskbar(false);
+    let _ = window.set_focusable(true);
+    let _ = window.center();
+    let _ = window.show();
+    let _ = window.set_focus();
+}
+
 #[cfg(not(target_os = "macos"))]
 fn configure_desktop_window(_window: &tauri::WebviewWindow) -> Result<(), String> {
     Ok(())
@@ -86,8 +102,13 @@ fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_shell::init())
         .setup(|app| {
+            let mode = window_mode();
             #[cfg(target_os = "macos")]
-            let _ = app.set_activation_policy(tauri::ActivationPolicy::Accessory);
+            if mode == "preview" {
+                let _ = app.set_activation_policy(tauri::ActivationPolicy::Regular);
+            } else {
+                let _ = app.set_activation_policy(tauri::ActivationPolicy::Accessory);
+            }
 
             let edit = MenuItem::with_id(app, "toggle_edit", "Toggle Edit Mode", true, None::<&str>)?;
             let reload = MenuItem::with_id(app, "reload", "Reload Config", true, None::<&str>)?;
@@ -96,6 +117,10 @@ fn main() {
 
             TrayIconBuilder::new()
                 .menu(&menu)
+                .icon(Image::new(&[0, 0, 0, 255], 1, 1))
+                .icon_as_template(true)
+                .title("Deskboard")
+                .tooltip("Deskboard")
                 .show_menu_on_left_click(true)
                 .on_menu_event(|app, event| match event.id.as_ref() {
                     "toggle_edit" => {
@@ -113,8 +138,14 @@ fn main() {
 
             if let Some(window) = app.get_webview_window("main") {
                 let _ = window.show();
-                if let Err(error) = configure_desktop_window(&window) {
-                    eprintln!("Deskboard: failed to configure desktop window: {error}");
+                if mode == "preview" {
+                    configure_preview_window(&window);
+                    eprintln!("Deskboard: running in preview window mode");
+                } else {
+                    if let Err(error) = configure_desktop_window(&window) {
+                        eprintln!("Deskboard: failed to configure desktop window: {error}");
+                    }
+                    eprintln!("Deskboard: running in desktop layer mode");
                 }
             }
 
