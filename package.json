@@ -8,6 +8,8 @@
     "build": "tsc && vite build",
     "test": "vitest run",
     "test:watch": "vitest",
+    "tauri:preview": "DESKBOARD_CONFIG_DIR=\"$PWD\" DESKBOARD_WINDOW_MODE=preview tauri dev",
+    "tauri:desktop": "DESKBOARD_CONFIG_DIR=\"$PWD\" DESKBOARD_WINDOW_MODE=desktop tauri dev",
     "tauri": "tauri"
   },
   "dependencies": {

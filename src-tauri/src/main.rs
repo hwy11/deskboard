@@ -6,6 +6,8 @@ use tauri::{
     tray::TrayIconBuilder,
     Emitter,
     Manager,
+    Position,
+    Size,
 };
 
 #[cfg(target_os = "macos")]
@@ -58,6 +60,11 @@ fn window_mode() -> String {
 
 #[cfg(target_os = "macos")]
 fn configure_desktop_window(window: &tauri::WebviewWindow) -> Result<(), String> {
+    if let Some(monitor) = window.current_monitor().map_err(|error| error.to_string())? {
+        let _ = window.set_position(Position::Physical(*monitor.position()));
+        let _ = window.set_size(Size::Physical(*monitor.size()));
+    }
+
     let ns_window = window.ns_window().map_err(|error| error.to_string())? as *mut NSWindow;
     if ns_window.is_null() {
         return Err("Unable to access native macOS window".to_string());
