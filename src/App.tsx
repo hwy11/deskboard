@@ -7,6 +7,7 @@ import { mergeBoardState, resetModuleFrames, type LayoutState } from './core/lay
 import type { BoardConfig } from './core/types';
 
 const TOGGLE_EDIT_EVENT = 'deskboard-toggle-edit';
+const CURTAIN_EVENT = 'deskboard-curtain-open';
 const RELOAD_EVENT = 'deskboard-reload';
 
 type LoadState =
@@ -19,6 +20,7 @@ function hasTauriRuntime() {
 }
 
 export function App() {
+  const [curtainOpen, setCurtainOpen] = useState(!hasTauriRuntime());
   const [editMode, setEditMode] = useState(false);
   const [loadState, setLoadState] = useState<LoadState>({ status: 'loading' });
 
@@ -38,9 +40,16 @@ export function App() {
     const setEditModeFromNative = (event: Event) => {
       setEditMode(Boolean((event as CustomEvent<boolean>).detail));
     };
+    const setCurtainFromNative = (event: Event) => {
+      setCurtainOpen(Boolean((event as CustomEvent<boolean>).detail));
+    };
 
     window.addEventListener('deskboard-edit-mode', setEditModeFromNative);
+    window.addEventListener('deskboard-curtain-open', setCurtainFromNative);
 
+    const curtainListener = listen<boolean>(CURTAIN_EVENT, (event) => {
+      setCurtainOpen(Boolean(event.payload));
+    });
     const toggleEditListener = listen<boolean>(TOGGLE_EDIT_EVENT, (event) => {
       setEditMode(Boolean(event.payload));
     });
@@ -50,6 +59,8 @@ export function App() {
 
     return () => {
       window.removeEventListener('deskboard-edit-mode', setEditModeFromNative);
+      window.removeEventListener('deskboard-curtain-open', setCurtainFromNative);
+      void curtainListener.then((unlisten) => unlisten());
       void toggleEditListener.then((unlisten) => unlisten());
       void reloadListener.then((unlisten) => unlisten());
     };
@@ -76,10 +87,10 @@ export function App() {
   }
 
   return (
-    <main className="app-shell">
+    <main className={curtainOpen ? 'app-shell is-curtain-open' : 'app-shell'}>
       {!hasTauriRuntime() ? (
-        <button className="mode-toggle" onClick={() => setEditMode((value) => !value)}>
-          {editMode ? 'Done' : 'Edit'}
+        <button className="mode-toggle" onClick={() => setCurtainOpen((value) => !value)}>
+          {curtainOpen ? 'Hide' : 'Show'}
         </button>
       ) : null}
       <Canvas

@@ -16,6 +16,7 @@ use objc2_app_kit::{NSColor, NSWindow, NSWindowCollectionBehavior};
 use objc2_core_graphics::kCGNormalWindowLevel;
 
 const TOGGLE_EDIT_EVENT: &str = "deskboard-toggle-edit";
+const CURTAIN_EVENT: &str = "deskboard-curtain-open";
 const RELOAD_EVENT: &str = "deskboard-reload";
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -26,6 +27,7 @@ struct FilePayload {
 #[derive(Default)]
 struct RuntimeState {
     edit_mode: Mutex<bool>,
+    curtain_open: Mutex<bool>,
 }
 
 fn config_dir() -> Result<PathBuf, String> {
@@ -75,7 +77,6 @@ fn emit_to_main(app: &tauri::AppHandle, event: &str) {
 
 fn sync_edit_mode(app: &tauri::AppHandle, enabled: bool) {
     if let Some(window) = app.get_webview_window("main") {
-        let _ = window.set_ignore_cursor_events(!enabled);
         let script = format!(
             "window.dispatchEvent(new CustomEvent('deskboard-edit-mode', {{ detail: {} }}));",
             if enabled { "true" } else { "false" },
@@ -85,6 +86,42 @@ fn sync_edit_mode(app: &tauri::AppHandle, enabled: bool) {
     }
 }
 
+fn sync_curtain(app: &tauri::AppHandle, open: bool) {
+    if let Some(window) = app.get_webview_window("main") {
+        let _ = window.set_ignore_cursor_events(!open);
+        let script = format!(
+            "window.dispatchEvent(new CustomEvent('deskboard-curtain-open', {{ detail: {} }}));",
+            if open { "true" } else { "false" },
+        );
+        let _ = window.emit(CURTAIN_EVENT, open);
+        let _ = window.eval(script);
+    }
+}
+
+fn set_curtain(app: &tauri::AppHandle, open: bool) {
+    let state = app.state::<RuntimeState>();
+    {
+        let mut curtain_open = state.curtain_open.lock().expect("curtain mutex poisoned");
+        *curtain_open = open;
+    }
+    if !open {
+        let mut edit_mode = state.edit_mode.lock().expect("edit mode mutex poisoned");
+        *edit_mode = false;
+        sync_edit_mode(app, false);
+    }
+    eprintln!("Deskboard: curtain {}", if open { "open" } else { "closed" });
+    sync_curtain(app, open);
+}
+
+fn toggle_curtain(app: &tauri::AppHandle) {
+    let state = app.state::<RuntimeState>();
+    let open = {
+        let curtain_open = state.curtain_open.lock().expect("curtain mutex poisoned");
+        !*curtain_open
+    };
+    set_curtain(app, open);
+}
+
 fn toggle_edit_mode(app: &tauri::AppHandle) {
     let state = app.state::<RuntimeState>();
     let enabled = {
@@ -92,6 +129,13 @@ fn toggle_edit_mode(app: &tauri::AppHandle) {
         *edit_mode = !*edit_mode;
         *edit_mode
     };
+    if enabled {
+        {
+            let mut curtain_open = state.curtain_open.lock().expect("curtain mutex poisoned");
+            *curtain_open = true;
+        }
+        sync_curtain(app, true);
+    }
     eprintln!("Deskboard: edit mode {}", if enabled { "on" } else { "off" });
     sync_edit_mode(app, enabled);
 }
@@ -156,10 +200,11 @@ fn main() {
                 let _ = app.set_activation_policy(tauri::ActivationPolicy::Accessory);
             }
 
+            let curtain = MenuItem::with_id(app, "toggle_curtain", "Toggle Curtain", true, None::<&str>)?;
             let edit = MenuItem::with_id(app, "toggle_edit", "Toggle Edit Mode", true, None::<&str>)?;
             let reload = MenuItem::with_id(app, "reload", "Reload Config", true, None::<&str>)?;
             let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
-            let menu = Menu::with_items(app, &[&edit, &reload, &quit])?;
+            let menu = Menu::with_items(app, &[&curtain, &edit, &reload, &quit])?;
 
             TrayIconBuilder::new()
                 .menu(&menu)
@@ -175,10 +220,13 @@ fn main() {
                         ..
                     } = event
                     {
-                        toggle_edit_mode(tray.app_handle());
+                        toggle_curtain(tray.app_handle());
                     }
                 })
                 .on_menu_event(|app, event| match event.id.as_ref() {
+                    "toggle_curtain" => {
+                        toggle_curtain(app);
+                    }
                     "toggle_edit" => {
                         toggle_edit_mode(app);
                     }
