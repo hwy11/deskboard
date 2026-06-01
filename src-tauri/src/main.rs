@@ -15,6 +15,9 @@ use objc2_app_kit::{NSColor, NSWindow, NSWindowCollectionBehavior};
 #[cfg(target_os = "macos")]
 use objc2_core_graphics::kCGDesktopIconWindowLevel;
 
+const TOGGLE_EDIT_EVENT: &str = "deskboard-toggle-edit";
+const RELOAD_EVENT: &str = "deskboard-reload";
+
 #[derive(Debug, Serialize, Deserialize)]
 struct FilePayload {
     content: String,
@@ -58,6 +61,13 @@ fn window_mode() -> String {
     env::var("DESKBOARD_WINDOW_MODE").unwrap_or_else(|_| "desktop".to_string())
 }
 
+fn emit_to_main(app: &tauri::AppHandle, event: &str) {
+    if let Some(window) = app.get_webview_window("main") {
+        let _ = window.emit(event, ());
+    }
+    let _ = app.emit(event, ());
+}
+
 #[cfg(target_os = "macos")]
 fn configure_desktop_window(window: &tauri::WebviewWindow) -> Result<(), String> {
     if let Some(monitor) = window.current_monitor().map_err(|error| error.to_string())? {
@@ -74,7 +84,7 @@ fn configure_desktop_window(window: &tauri::WebviewWindow) -> Result<(), String>
         let ns_window = &*ns_window;
         ns_window.setOpaque(false);
         ns_window.setBackgroundColor(Some(&NSColor::clearColor()));
-        ns_window.setLevel((kCGDesktopIconWindowLevel - 1) as isize);
+        ns_window.setLevel((kCGDesktopIconWindowLevel + 1) as isize);
         ns_window.setCollectionBehavior(
             NSWindowCollectionBehavior::CanJoinAllSpaces
                 | NSWindowCollectionBehavior::Stationary
@@ -83,7 +93,7 @@ fn configure_desktop_window(window: &tauri::WebviewWindow) -> Result<(), String>
         );
         ns_window.setHidesOnDeactivate(false);
         ns_window.setCanHide(false);
-        ns_window.orderBack(None);
+        ns_window.orderFrontRegardless();
     }
 
     Ok(())
@@ -131,10 +141,10 @@ fn main() {
                 .show_menu_on_left_click(true)
                 .on_menu_event(|app, event| match event.id.as_ref() {
                     "toggle_edit" => {
-                        let _ = app.emit("deskboard://toggle-edit", ());
+                        emit_to_main(app, TOGGLE_EDIT_EVENT);
                     }
                     "reload" => {
-                        let _ = app.emit("deskboard://reload", ());
+                        emit_to_main(app, RELOAD_EVENT);
                     }
                     "quit" => {
                         app.exit(0);

@@ -6,6 +6,9 @@ import { loadBoardConfig, loadLayoutState, saveLayoutState } from './core/fileAp
 import { mergeBoardState, resetModuleFrames, type LayoutState } from './core/layoutState';
 import type { BoardConfig } from './core/types';
 
+const TOGGLE_EDIT_EVENT = 'deskboard-toggle-edit';
+const RELOAD_EVENT = 'deskboard-reload';
+
 type LoadState =
   | { status: 'loading' }
   | { status: 'ready'; config: BoardConfig; layoutState: LayoutState }
@@ -32,8 +35,8 @@ export function App() {
   useEffect(() => {
     if (!hasTauriRuntime()) return;
 
-    const toggleEditListener = listen('deskboard://toggle-edit', () => setEditMode((value) => !value));
-    const reloadListener = listen('deskboard://reload', () => {
+    const toggleEditListener = listen(TOGGLE_EDIT_EVENT, () => setEditMode((value) => !value));
+    const reloadListener = listen(RELOAD_EVENT, () => {
       void reloadBoard();
     });
 
