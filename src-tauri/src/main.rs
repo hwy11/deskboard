@@ -75,6 +75,7 @@ fn emit_to_main(app: &tauri::AppHandle, event: &str) {
 
 fn sync_edit_mode(app: &tauri::AppHandle, enabled: bool) {
     if let Some(window) = app.get_webview_window("main") {
+        let _ = window.set_ignore_cursor_events(!enabled);
         let script = format!(
             "window.dispatchEvent(new CustomEvent('deskboard-edit-mode', {{ detail: {} }}));",
             if enabled { "true" } else { "false" },
@@ -200,6 +201,7 @@ fn main() {
                     if let Err(error) = configure_desktop_window(&window) {
                         eprintln!("Deskboard: failed to configure desktop window: {error}");
                     }
+                    let _ = window.set_ignore_cursor_events(true);
                     eprintln!("Deskboard: running in desktop layer mode");
                 }
             }
