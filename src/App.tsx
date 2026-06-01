@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { Canvas } from './components/Canvas';
 import { loadBoardConfig, loadLayoutState, saveLayoutState } from './core/fileApi';
-import { mergeBoardState, type LayoutState } from './core/layoutState';
+import { mergeBoardState, resetModuleFrames, type LayoutState } from './core/layoutState';
 import type { BoardConfig } from './core/types';
 
 type LoadState =
@@ -75,6 +75,8 @@ export function App() {
         layoutState={loadState.layoutState}
         editMode={editMode}
         onLayoutStateChange={updateLayoutState}
+        onResetLayout={() => updateLayoutState(resetModuleFrames(loadState.layoutState))}
+        onDoneEditing={() => setEditMode(false)}
       />
     </main>
   );

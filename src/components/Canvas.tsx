@@ -1,8 +1,17 @@
 import interact from 'interactjs';
+import type { CSSProperties } from 'react';
 import { useEffect, useRef } from 'react';
 
 import type { LayoutState, RenderBoard } from '../core/layoutState';
-import { toggleTodo, updateModuleFrame, type ModuleFrame } from '../core/layoutState';
+import {
+  EDIT_GRID_SIZE,
+  MIN_MODULE_HEIGHT,
+  MIN_MODULE_WIDTH,
+  snapFrame,
+  toggleTodo,
+  updateModuleFrame,
+  type ModuleFrame,
+} from '../core/layoutState';
 import type { BoardModule } from '../core/types';
 import { ImageModule } from './ImageModule';
 import { ModuleCard } from './ModuleCard';
@@ -15,6 +24,8 @@ interface CanvasProps {
   layoutState: LayoutState;
   editMode: boolean;
   onLayoutStateChange: (state: LayoutState) => void;
+  onResetLayout: () => void;
+  onDoneEditing?: () => void;
 }
 
 function renderModule(
@@ -38,17 +49,45 @@ function numericStyleValue(value: string) {
   return Number(value.replace('px', ''));
 }
 
+function readFrameValue(element: HTMLElement, field: keyof ModuleFrame) {
+  const rawValue = element.dataset[`raw${field}`];
+  if (rawValue) return Number(rawValue);
+
+  if (field === 'x') return Number(element.dataset.x ?? numericStyleValue(element.style.left));
+  if (field === 'y') return Number(element.dataset.y ?? numericStyleValue(element.style.top));
+  if (field === 'width') return element.offsetWidth;
+  if (field === 'height') return element.offsetHeight;
+  return Number(element.style.zIndex || 1);
+}
+
+function applyFrame(element: HTMLElement, frame: ModuleFrame) {
+  element.dataset.x = String(frame.x);
+  element.dataset.y = String(frame.y);
+  element.style.left = `${frame.x}px`;
+  element.style.top = `${frame.y}px`;
+  element.style.width = `${frame.width}px`;
+  element.style.height = `${frame.height}px`;
+  element.style.zIndex = String(frame.z);
+}
+
 function toFrame(element: HTMLElement): ModuleFrame {
-  return {
-    x: Number(element.dataset.x ?? numericStyleValue(element.style.left)),
-    y: Number(element.dataset.y ?? numericStyleValue(element.style.top)),
+  return snapFrame({
+    x: readFrameValue(element, 'x'),
+    y: readFrameValue(element, 'y'),
     width: element.offsetWidth,
     height: element.offsetHeight,
     z: Number(element.style.zIndex || 1),
-  };
+  });
 }
 
-export function Canvas({ board, layoutState, editMode, onLayoutStateChange }: CanvasProps) {
+export function Canvas({
+  board,
+  layoutState,
+  editMode,
+  onLayoutStateChange,
+  onResetLayout,
+  onDoneEditing,
+}: CanvasProps) {
   const latestState = useRef(layoutState);
   latestState.current = layoutState;
 
@@ -57,47 +96,101 @@ export function Canvas({ board, layoutState, editMode, onLayoutStateChange }: Ca
 
     const interaction = interact('.canvas-item')
       .draggable({
+        ignoreFrom: 'input, button, textarea, a, .resize-handle',
         listeners: {
+          start(event) {
+            const target = event.target as HTMLElement;
+            target.dataset.rawx = String(readFrameValue(target, 'x'));
+            target.dataset.rawy = String(readFrameValue(target, 'y'));
+          },
           move(event) {
             const target = event.target as HTMLElement;
-            const x = Number(target.dataset.x ?? numericStyleValue(target.style.left)) + event.dx;
-            const y = Number(target.dataset.y ?? numericStyleValue(target.style.top)) + event.dy;
-            target.dataset.x = String(x);
-            target.dataset.y = String(y);
-            target.style.left = `${x}px`;
-            target.style.top = `${y}px`;
+            const rawFrame = {
+              x: readFrameValue(target, 'x') + event.dx,
+              y: readFrameValue(target, 'y') + event.dy,
+              width: target.offsetWidth,
+              height: target.offsetHeight,
+              z: Number(target.style.zIndex || 1),
+            };
+            target.dataset.rawx = String(rawFrame.x);
+            target.dataset.rawy = String(rawFrame.y);
+            applyFrame(target, snapFrame(rawFrame));
           },
           end(event) {
             const target = event.target as HTMLElement;
             const moduleId = target.dataset.moduleId;
             if (!moduleId) return;
-            onLayoutStateChange(updateModuleFrame(latestState.current, moduleId, toFrame(target)));
+            const frame = toFrame(target);
+            applyFrame(target, frame);
+            delete target.dataset.rawx;
+            delete target.dataset.rawy;
+            onLayoutStateChange(updateModuleFrame(latestState.current, moduleId, frame));
           },
         },
+        modifiers: [
+          interact.modifiers.restrictRect({
+            restriction: 'parent',
+            endOnly: false,
+          }),
+        ],
       })
       .resizable({
         edges: { right: true, bottom: true },
         listeners: {
+          start(event) {
+            const target = event.target as HTMLElement;
+            target.dataset.rawwidth = String(target.offsetWidth);
+            target.dataset.rawheight = String(target.offsetHeight);
+          },
           move(event) {
             const target = event.target as HTMLElement;
-            target.style.width = `${event.rect.width}px`;
-            target.style.height = `${event.rect.height}px`;
+            const rawFrame = {
+              x: readFrameValue(target, 'x'),
+              y: readFrameValue(target, 'y'),
+              width: event.rect.width,
+              height: event.rect.height,
+              z: Number(target.style.zIndex || 1),
+            };
+            target.dataset.rawwidth = String(rawFrame.width);
+            target.dataset.rawheight = String(rawFrame.height);
+            applyFrame(target, snapFrame(rawFrame));
           },
           end(event) {
             const target = event.target as HTMLElement;
             const moduleId = target.dataset.moduleId;
             if (!moduleId) return;
-            onLayoutStateChange(updateModuleFrame(latestState.current, moduleId, toFrame(target)));
+            const frame = toFrame(target);
+            applyFrame(target, frame);
+            delete target.dataset.rawwidth;
+            delete target.dataset.rawheight;
+            onLayoutStateChange(updateModuleFrame(latestState.current, moduleId, frame));
           },
         },
+        modifiers: [
+          interact.modifiers.restrictSize({
+            min: { width: MIN_MODULE_WIDTH, height: MIN_MODULE_HEIGHT },
+          }),
+        ],
       });
 
     return () => interaction.unset();
   }, [editMode, onLayoutStateChange]);
 
   return (
-    <div className={editMode ? 'canvas is-editing' : 'canvas'}>
+    <div className={editMode ? 'canvas is-editing' : 'canvas'} style={{ '--edit-grid': `${EDIT_GRID_SIZE}px` } as CSSProperties}>
       <div className="board-title">{board.title}</div>
+      {editMode ? (
+        <div className="edit-toolbar" aria-label="Layout editing controls">
+          <button type="button" aria-label="Reset layout" title="Reset layout" onClick={onResetLayout}>
+            Reset
+          </button>
+          {onDoneEditing ? (
+            <button type="button" aria-label="Done editing" title="Done editing" onClick={onDoneEditing}>
+              Done
+            </button>
+          ) : null}
+        </div>
+      ) : null}
       {board.modules.map(({ module, frame, todoChecks }) => (
         <div
           className="canvas-item"

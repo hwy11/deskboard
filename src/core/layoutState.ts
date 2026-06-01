@@ -26,8 +26,26 @@ export interface RenderBoard {
   modules: RenderModule[];
 }
 
+export const EDIT_GRID_SIZE = 12;
+export const MIN_MODULE_WIDTH = 240;
+export const MIN_MODULE_HEIGHT = 160;
+
 export function emptyLayoutState(): LayoutState {
   return { version: 1, modules: {}, todos: {} };
+}
+
+function snapValue(value: number, gridSize = EDIT_GRID_SIZE) {
+  return Math.round(value / gridSize) * gridSize;
+}
+
+export function snapFrame(frame: ModuleFrame, gridSize = EDIT_GRID_SIZE): ModuleFrame {
+  return {
+    x: snapValue(frame.x, gridSize),
+    y: snapValue(frame.y, gridSize),
+    width: Math.max(MIN_MODULE_WIDTH, snapValue(frame.width, gridSize)),
+    height: Math.max(MIN_MODULE_HEIGHT, snapValue(frame.height, gridSize)),
+    z: frame.z,
+  };
 }
 
 function defaultFrame(module: BoardModule, index: number): ModuleFrame {
@@ -65,6 +83,13 @@ export function updateModuleFrame(state: LayoutState, moduleId: string, frame: M
       ...state.modules,
       [moduleId]: frame,
     },
+  };
+}
+
+export function resetModuleFrames(state: LayoutState): LayoutState {
+  return {
+    ...state,
+    modules: {},
   };
 }
 

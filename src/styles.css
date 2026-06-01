@@ -19,6 +19,10 @@ input {
   font: inherit;
 }
 
+button {
+  cursor: pointer;
+}
+
 .app-shell,
 .canvas {
   position: relative;
@@ -65,8 +69,53 @@ input {
 }
 
 .canvas.is-editing .canvas-item {
-  outline: 1px dashed rgba(155, 139, 110, 0.7);
-  outline-offset: 4px;
+  cursor: grab;
+  outline: 1px solid rgba(93, 116, 128, 0.52);
+  outline-offset: 5px;
+}
+
+.canvas.is-editing .canvas-item:active {
+  cursor: grabbing;
+}
+
+.canvas.is-editing::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgba(93, 116, 128, 0.12) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(93, 116, 128, 0.12) 1px, transparent 1px);
+  background-size: var(--edit-grid) var(--edit-grid);
+  mask-image: radial-gradient(circle at center, black 0%, transparent 78%);
+}
+
+.edit-toolbar {
+  position: fixed;
+  top: 18px;
+  right: 18px;
+  z-index: 10000;
+  display: flex;
+  gap: 8px;
+  padding: 6px;
+  border: 1px solid rgba(67, 58, 44, 0.12);
+  border-radius: 8px;
+  background: rgba(250, 250, 252, 0.86);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.09);
+  backdrop-filter: blur(18px);
+}
+
+.edit-toolbar button {
+  min-width: 64px;
+  border: 1px solid rgba(67, 58, 44, 0.13);
+  border-radius: 6px;
+  padding: 7px 10px;
+  background: rgba(255, 255, 255, 0.74);
+  color: #2e261d;
+}
+
+.edit-toolbar button:hover {
+  background: rgba(255, 255, 255, 0.94);
 }
 
 .module-card {
@@ -182,11 +231,12 @@ input {
 
 .resize-handle {
   position: absolute;
-  right: -6px;
-  bottom: -6px;
-  width: 12px;
-  height: 12px;
-  border-radius: 999px;
-  background: #9b8b6e;
-  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.9);
+  right: -9px;
+  bottom: -9px;
+  width: 18px;
+  height: 18px;
+  border-radius: 6px;
+  cursor: nwse-resize;
+  background: #5d7480;
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.94), 0 6px 16px rgba(0, 0, 0, 0.16);
 }
