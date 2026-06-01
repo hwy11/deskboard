@@ -1,4 +1,9 @@
 node_modules
+dist
+src-tauri/gen
+src-tauri/target
+deskboard.yaml
+layout-state.json
 .DS_Store
 
 # 内部文档与 Agent 工作区，不随 V1 发布
