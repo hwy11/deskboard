@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
 import type { BoardConfig } from './types';
-import { mergeBoardState, resetModuleFrames, snapFrame, toggleTodo } from './layoutState';
+import {
+  mergeBoardState,
+  resetModuleFrames,
+  snapFrame,
+  snapFrameToGuides,
+  toggleTodo,
+} from './layoutState';
 
 const board: BoardConfig = {
   version: 2,
@@ -58,5 +64,28 @@ describe('layout state', () => {
 
     expect(next.modules).toEqual({});
     expect(next.todos.todos['math-1000']).toBe(true);
+  });
+
+  it('snaps a moving frame to nearby module edges and centers', () => {
+    const result = snapFrameToGuides(
+      { x: 96, y: 132, width: 300, height: 180, z: 3 },
+      [{ x: 100, y: 48, width: 300, height: 180, z: 1 }],
+    );
+
+    expect(result.frame).toEqual({ x: 100, y: 138, width: 300, height: 180, z: 3 });
+    expect(result.guides).toEqual([
+      { axis: 'x', position: 100 },
+      { axis: 'y', position: 138 },
+    ]);
+  });
+
+  it('keeps grid snapping when no nearby module guide is close enough', () => {
+    const result = snapFrameToGuides(
+      { x: 137, y: 91, width: 300, height: 180, z: 3 },
+      [{ x: 500, y: 500, width: 300, height: 180, z: 1 }],
+    );
+
+    expect(result.frame).toEqual({ x: 132, y: 96, width: 300, height: 180, z: 3 });
+    expect(result.guides).toEqual([]);
   });
 });

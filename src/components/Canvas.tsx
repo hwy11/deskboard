@@ -1,13 +1,15 @@
 import interact from 'interactjs';
 import type { CSSProperties } from 'react';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import type { LayoutState, RenderBoard } from '../core/layoutState';
 import {
   EDIT_GRID_SIZE,
   MIN_MODULE_HEIGHT,
   MIN_MODULE_WIDTH,
+  type SnapGuide,
   snapFrame,
+  snapFrameToGuides,
   toggleTodo,
   updateModuleFrame,
   type ModuleFrame,
@@ -80,6 +82,16 @@ function toFrame(element: HTMLElement): ModuleFrame {
   });
 }
 
+function rawDragFrame(element: HTMLElement, dx = 0, dy = 0): ModuleFrame {
+  return {
+    x: readFrameValue(element, 'x') + dx,
+    y: readFrameValue(element, 'y') + dy,
+    width: element.offsetWidth,
+    height: element.offsetHeight,
+    z: Number(element.style.zIndex || 1),
+  };
+}
+
 export function Canvas({
   board,
   layoutState,
@@ -88,11 +100,23 @@ export function Canvas({
   onResetLayout,
   onDoneEditing,
 }: CanvasProps) {
+  const [activeGuides, setActiveGuides] = useState<SnapGuide[]>([]);
   const latestState = useRef(layoutState);
+  const moduleFrames = useRef<{ id: string; frame: ModuleFrame }[]>([]);
   latestState.current = layoutState;
+  moduleFrames.current = board.modules.map(({ module, frame }) => ({ id: module.id, frame }));
+
+  function peerFramesFor(moduleId: string) {
+    return moduleFrames.current
+      .filter((item) => item.id !== moduleId)
+      .map((item) => item.frame);
+  }
 
   useEffect(() => {
-    if (!editMode) return;
+    if (!editMode) {
+      setActiveGuides([]);
+      return;
+    }
 
     const interaction = interact('.canvas-item')
       .draggable({
@@ -105,25 +129,23 @@ export function Canvas({
           },
           move(event) {
             const target = event.target as HTMLElement;
-            const rawFrame = {
-              x: readFrameValue(target, 'x') + event.dx,
-              y: readFrameValue(target, 'y') + event.dy,
-              width: target.offsetWidth,
-              height: target.offsetHeight,
-              z: Number(target.style.zIndex || 1),
-            };
+            const moduleId = target.dataset.moduleId;
+            const rawFrame = rawDragFrame(target, event.dx, event.dy);
+            const snap = snapFrameToGuides(rawFrame, moduleId ? peerFramesFor(moduleId) : []);
             target.dataset.rawx = String(rawFrame.x);
             target.dataset.rawy = String(rawFrame.y);
-            applyFrame(target, snapFrame(rawFrame));
+            applyFrame(target, snap.frame);
+            setActiveGuides(snap.guides);
           },
           end(event) {
             const target = event.target as HTMLElement;
             const moduleId = target.dataset.moduleId;
             if (!moduleId) return;
-            const frame = toFrame(target);
+            const frame = snapFrameToGuides(rawDragFrame(target), peerFramesFor(moduleId)).frame;
             applyFrame(target, frame);
             delete target.dataset.rawx;
             delete target.dataset.rawy;
+            setActiveGuides([]);
             onLayoutStateChange(updateModuleFrame(latestState.current, moduleId, frame));
           },
         },
@@ -154,6 +176,7 @@ export function Canvas({
             target.dataset.rawwidth = String(rawFrame.width);
             target.dataset.rawheight = String(rawFrame.height);
             applyFrame(target, snapFrame(rawFrame));
+            setActiveGuides([]);
           },
           end(event) {
             const target = event.target as HTMLElement;
@@ -163,6 +186,7 @@ export function Canvas({
             applyFrame(target, frame);
             delete target.dataset.rawwidth;
             delete target.dataset.rawheight;
+            setActiveGuides([]);
             onLayoutStateChange(updateModuleFrame(latestState.current, moduleId, frame));
           },
         },
@@ -173,12 +197,24 @@ export function Canvas({
         ],
       });
 
-    return () => interaction.unset();
+    return () => {
+      setActiveGuides([]);
+      interaction.unset();
+    };
   }, [editMode, onLayoutStateChange]);
 
   return (
-    <div className={editMode ? 'canvas is-editing' : 'canvas'} style={{ '--edit-grid': `${EDIT_GRID_SIZE}px` } as CSSProperties}>
+      <div className={editMode ? 'canvas is-editing' : 'canvas'} style={{ '--edit-grid': `${EDIT_GRID_SIZE}px` } as CSSProperties}>
       <div className="board-title">{board.title}</div>
+      {editMode
+        ? activeGuides.map((guide) => (
+            <span
+              className={`snap-guide snap-guide--${guide.axis}`}
+              key={`${guide.axis}-${guide.position}`}
+              style={(guide.axis === 'x' ? { left: guide.position } : { top: guide.position }) as CSSProperties}
+            />
+          ))
+        : null}
       {editMode ? (
         <div className="edit-toolbar" aria-label="Layout editing controls">
           <button type="button" aria-label="Reset layout" title="Reset layout" onClick={onResetLayout}>

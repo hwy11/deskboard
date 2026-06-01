@@ -118,6 +118,28 @@ button {
   background: rgba(255, 255, 255, 0.94);
 }
 
+.snap-guide {
+  position: absolute;
+  z-index: 9998;
+  pointer-events: none;
+  background: rgba(93, 116, 128, 0.72);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.72);
+}
+
+.snap-guide--x {
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  transform: translateX(-0.5px);
+}
+
+.snap-guide--y {
+  left: 0;
+  right: 0;
+  height: 1px;
+  transform: translateY(-0.5px);
+}
+
 .module-card {
   height: 100%;
   box-sizing: border-box;
