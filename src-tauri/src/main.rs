@@ -1,9 +1,9 @@
 use serde::{Deserialize, Serialize};
-use std::{env, fs, path::PathBuf};
+use std::{env, fs, path::PathBuf, sync::Mutex};
 use tauri::{
     image::Image,
     menu::{Menu, MenuItem},
-    tray::TrayIconBuilder,
+    tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
     Emitter,
     Manager,
     Position,
@@ -13,7 +13,7 @@ use tauri::{
 #[cfg(target_os = "macos")]
 use objc2_app_kit::{NSColor, NSWindow, NSWindowCollectionBehavior};
 #[cfg(target_os = "macos")]
-use objc2_core_graphics::kCGDesktopIconWindowLevel;
+use objc2_core_graphics::kCGNormalWindowLevel;
 
 const TOGGLE_EDIT_EVENT: &str = "deskboard-toggle-edit";
 const RELOAD_EVENT: &str = "deskboard-reload";
@@ -21,6 +21,11 @@ const RELOAD_EVENT: &str = "deskboard-reload";
 #[derive(Debug, Serialize, Deserialize)]
 struct FilePayload {
     content: String,
+}
+
+#[derive(Default)]
+struct RuntimeState {
+    edit_mode: Mutex<bool>,
 }
 
 fn config_dir() -> Result<PathBuf, String> {
@@ -68,6 +73,28 @@ fn emit_to_main(app: &tauri::AppHandle, event: &str) {
     let _ = app.emit(event, ());
 }
 
+fn sync_edit_mode(app: &tauri::AppHandle, enabled: bool) {
+    if let Some(window) = app.get_webview_window("main") {
+        let script = format!(
+            "window.dispatchEvent(new CustomEvent('deskboard-edit-mode', {{ detail: {} }}));",
+            if enabled { "true" } else { "false" },
+        );
+        let _ = window.emit(TOGGLE_EDIT_EVENT, enabled);
+        let _ = window.eval(script);
+    }
+}
+
+fn toggle_edit_mode(app: &tauri::AppHandle) {
+    let state = app.state::<RuntimeState>();
+    let enabled = {
+        let mut edit_mode = state.edit_mode.lock().expect("edit mode mutex poisoned");
+        *edit_mode = !*edit_mode;
+        *edit_mode
+    };
+    eprintln!("Deskboard: edit mode {}", if enabled { "on" } else { "off" });
+    sync_edit_mode(app, enabled);
+}
+
 #[cfg(target_os = "macos")]
 fn configure_desktop_window(window: &tauri::WebviewWindow) -> Result<(), String> {
     if let Some(monitor) = window.current_monitor().map_err(|error| error.to_string())? {
@@ -84,7 +111,7 @@ fn configure_desktop_window(window: &tauri::WebviewWindow) -> Result<(), String>
         let ns_window = &*ns_window;
         ns_window.setOpaque(false);
         ns_window.setBackgroundColor(Some(&NSColor::clearColor()));
-        ns_window.setLevel((kCGDesktopIconWindowLevel + 1) as isize);
+        ns_window.setLevel((kCGNormalWindowLevel - 1) as isize);
         ns_window.setCollectionBehavior(
             NSWindowCollectionBehavior::CanJoinAllSpaces
                 | NSWindowCollectionBehavior::Stationary
@@ -118,6 +145,7 @@ fn configure_desktop_window(_window: &tauri::WebviewWindow) -> Result<(), String
 fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_shell::init())
+        .manage(RuntimeState::default())
         .setup(|app| {
             let mode = window_mode();
             #[cfg(target_os = "macos")]
@@ -138,10 +166,20 @@ fn main() {
                 .icon_as_template(true)
                 .title("Deskboard")
                 .tooltip("Deskboard")
-                .show_menu_on_left_click(true)
+                .show_menu_on_left_click(false)
+                .on_tray_icon_event(|tray, event| {
+                    if let TrayIconEvent::Click {
+                        button: MouseButton::Left,
+                        button_state: MouseButtonState::Up,
+                        ..
+                    } = event
+                    {
+                        toggle_edit_mode(tray.app_handle());
+                    }
+                })
                 .on_menu_event(|app, event| match event.id.as_ref() {
                     "toggle_edit" => {
-                        emit_to_main(app, TOGGLE_EDIT_EVENT);
+                        toggle_edit_mode(app);
                     }
                     "reload" => {
                         emit_to_main(app, RELOAD_EVENT);

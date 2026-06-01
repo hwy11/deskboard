@@ -35,12 +35,21 @@ export function App() {
   useEffect(() => {
     if (!hasTauriRuntime()) return;
 
-    const toggleEditListener = listen(TOGGLE_EDIT_EVENT, () => setEditMode((value) => !value));
+    const setEditModeFromNative = (event: Event) => {
+      setEditMode(Boolean((event as CustomEvent<boolean>).detail));
+    };
+
+    window.addEventListener('deskboard-edit-mode', setEditModeFromNative);
+
+    const toggleEditListener = listen<boolean>(TOGGLE_EDIT_EVENT, (event) => {
+      setEditMode(Boolean(event.payload));
+    });
     const reloadListener = listen(RELOAD_EVENT, () => {
       void reloadBoard();
     });
 
     return () => {
+      window.removeEventListener('deskboard-edit-mode', setEditModeFromNative);
       void toggleEditListener.then((unlisten) => unlisten());
       void reloadListener.then((unlisten) => unlisten());
     };
@@ -68,11 +77,9 @@ export function App() {
 
   return (
     <main className="app-shell">
-      {!hasTauriRuntime() ? (
-        <button className="mode-toggle" onClick={() => setEditMode((value) => !value)}>
-          {editMode ? 'Done' : 'Edit'}
-        </button>
-      ) : null}
+      <button className="mode-toggle" onClick={() => setEditMode((value) => !value)}>
+        {editMode ? 'Done' : 'Edit'}
+      </button>
       <Canvas
         board={board}
         layoutState={loadState.layoutState}
