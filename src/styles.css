@@ -121,19 +121,20 @@ button {
   content: "";
   position: absolute;
   inset: 12px 14px 20px;
+  z-index: 0;
   pointer-events: none;
   border: 1px solid rgba(255, 255, 255, 0.42);
   border-top: 0;
   border-radius: 0 0 34px 34px;
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.28), rgba(247, 252, 253, 0.13) 46%, rgba(255, 249, 235, 0.15)),
-    linear-gradient(105deg, rgba(255, 255, 255, 0.24) 0 18%, transparent 34%),
-    rgba(255, 255, 255, 0.04);
+    linear-gradient(180deg, rgba(255, 255, 255, 0.74), rgba(247, 252, 253, 0.62) 46%, rgba(255, 249, 235, 0.58)),
+    linear-gradient(105deg, rgba(255, 255, 255, 0.34) 0 18%, transparent 34%),
+    rgba(255, 255, 255, 0.54);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.66),
     inset 0 -1px 1px rgba(77, 92, 99, 0.12),
     0 24px 60px rgba(20, 34, 43, 0.12);
-  backdrop-filter: blur(16px) saturate(1.25);
+  backdrop-filter: blur(18px) saturate(1.18);
 }
 
 .canvas::after {
@@ -154,6 +155,7 @@ button {
 
 .canvas-item {
   position: absolute;
+  z-index: 1;
   min-width: 240px;
   min-height: 160px;
 }
@@ -258,9 +260,9 @@ button {
   border: 1px solid var(--glass-edge);
   border-radius: 20px;
   background:
-    linear-gradient(145deg, rgba(255, 255, 255, 0.72) 0%, rgba(244, 250, 251, 0.48) 44%, rgba(255, 246, 230, 0.42) 100%),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.38), rgba(226, 237, 241, 0.18)),
-    rgba(255, 255, 255, 0.3);
+    linear-gradient(145deg, rgba(255, 255, 255, 0.86) 0%, rgba(244, 250, 251, 0.72) 44%, rgba(255, 246, 230, 0.68) 100%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.48), rgba(226, 237, 241, 0.28)),
+    rgba(255, 255, 255, 0.56);
   box-shadow:
     inset 0 1px 1px rgba(255, 255, 255, 0.96),
     inset 0 -1px 2px rgba(79, 94, 100, 0.12),
